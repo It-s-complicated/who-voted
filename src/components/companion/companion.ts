@@ -119,6 +119,7 @@ class ElectionCompanion extends HTMLElement {
       return;
     }
     if (button.hasAttribute("data-next")) {
+      this.motion?.stop();
       const trails = Array.from(this.querySelectorAll<HTMLElement>("[data-trail]"));
       const index = trails.findIndex((trail) => trail.getAttribute("aria-hidden") === "false");
       const next = trails[(index + 1) % trails.length];

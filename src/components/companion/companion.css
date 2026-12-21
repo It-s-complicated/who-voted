@@ -191,6 +191,13 @@ election-companion {
   }
   & .trail-list { grid-area: trail; align-self: end; }
   & .next-trail { grid-area: next; align-self: start; }
+  /* Allow for long state names before the saved selection is restored. */
+  @media (min-width: 42.01rem) and (max-width: 54rem) {
+    & .actions { min-height: 3.5rem; }
+  }
+  @media (max-width: 24rem) {
+    & .actions { min-height: 4.3rem; }
+  }
   @media (max-width: 42rem) {
     & .shelf {
       grid-template-columns: minmax(0, 1fr) clamp(7.7rem, 37vw, 10rem);
@@ -213,7 +220,7 @@ election-companion {
     & .next-trail { align-self: end; font-size: .85rem; }
     & [data-add] { min-width: 0; max-width: 100%; }
     & [data-add] span { text-wrap: balance; }
-    & [data-saved="true"] { max-width: calc(100% - 2.55rem); }
+    & [data-saved="true"] { padding-inline: .4rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     & .replay { display: none; }
