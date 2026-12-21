@@ -1,0 +1,109 @@
+---
+import { getCollection } from "astro:content";
+import type { ElectionData } from "../../data/election";
+import artwork from "./dog.svg?raw";
+import "./companion.css";
+import { relatedElections } from "../../data/comparison";
+
+interface Props {
+  election?: ElectionData;
+}
+
+const { election } = Astro.props;
+const current = election && `${election.state.slug}/${election.year}`;
+const entries = await getCollection("elections");
+const catalog = entries.map(({ id, data }) => ({
+  id, title: `${data.state.name} ${data.year}`,
+}));
+const trails = election ? relatedElections(election, entries) : [];
+---
+
+<election-companion data-current={current} data-catalog={JSON.stringify(catalog)} hidden>
+  <section class="shelf" aria-label="Wahlen sammeln">
+    <div class="message">
+      {election ? (
+        <>
+          <div class="trail-list">
+            {trails.map(({ id, title, reason }, index) => (
+              <div data-trail aria-hidden={index !== 0}>
+                <h2>Weiter zu <a href={`/${id}/`}>{title}</a></h2>
+                <p>{reason}</p>
+              </div>
+            ))}
+            {!trails.length && <h2>Weitere Wahlen <a href="/">im Überblick</a></h2>}
+          </div>
+          {trails.length > 1 && (
+            <button type="button" class="next-trail" data-next>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <ellipse cx="4" cy="10" rx="1.7" ry="2.5" transform="rotate(-20 4 10)"/>
+                <ellipse cx="9" cy="6" rx="1.7" ry="2.6"/>
+                <ellipse cx="15" cy="6" rx="1.7" ry="2.6"/>
+                <ellipse cx="20" cy="10" rx="1.7" ry="2.5" transform="rotate(20 20 10)"/>
+                <path d="M5 18c0-2 4-7 7-7s7 5 7 7c0 5-4 2-7 2s-7 3-7-2Z"/>
+              </svg>
+              Andere Spur
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <h2>Mit Juno auf Spurensuche.</h2>
+          <p>Wähle eine Wahl aus. Juno findet weitere Wahlen mit einer Gemeinsamkeit.</p>
+        </>
+      )}
+    </div>
+    <div class="actions">
+      {election && (
+        <>
+          <button type="button" data-add>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4h12v17l-6-4-6 4Z" />
+              <path d="m4 12 5 5L20 6" />
+            </svg>
+            <span>{election.state.name} {election.year} sammeln</span>
+          </button>
+          <button type="button" class="replay" data-replay hidden aria-label="Fang wiederholen" title="Fang wiederholen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+          </button>
+        </>
+      )}
+    </div>
+    <button type="button" class="collection" data-open aria-haspopup="dialog" aria-controls="collection-dialog">
+      <span class="artwork" aria-hidden="true" set:html={artwork}/>
+      <span class="ledge">
+        Sammlung <span data-count>0</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </span>
+    </button>
+  </section>
+  <p class="storage-warning" data-warning hidden></p>
+  <div class="flight" data-flight aria-hidden="true" inert hidden>
+    <span></span>
+    <div></div>
+  </div>
+  <p class="sr-only" role="status" data-announcement></p>
+  <dialog closedby="any" id="collection-dialog" aria-labelledby="collection-title">
+    <div class="dialog-heading">
+      <h2 id="collection-title" tabindex="-1">Deine Wahlsammlung</h2>
+      <button type="button" data-close aria-label="Sammlung schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg>
+      </button>
+    </div>
+    <p data-empty>Noch keine Wahl gesammelt. Sammle eine Wahl auf ihrer Ergebnisseite.</p>
+    <ul data-list></ul>
+    <template>
+      <li>
+        <a></a>
+        <button type="button" data-remove>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14m-8 4v6m4-6v6"/></svg>
+        </button>
+      </li>
+    </template>
+    <p class="storage" data-storage></p>
+    <p class="sr-only" role="status" data-announcement></p>
+  </dialog>
+</election-companion>
+
+<script>
+  import "./companion";
+</script>
