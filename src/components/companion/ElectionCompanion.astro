@@ -55,12 +55,13 @@ const catalog = entries.map(({ id, data }) => ({
       </span>
     </button>
   </section>
+  <p class="storage-warning" data-warning hidden></p>
   <div class="flight" data-flight aria-hidden="true" inert hidden>
     <span></span>
     <div></div>
   </div>
   <p class="sr-only" role="status" data-announcement></p>
-  <dialog id="collection-dialog" aria-labelledby="collection-title">
+  <dialog closedby="any" id="collection-dialog" aria-labelledby="collection-title">
     <div class="dialog-heading">
       <h2 id="collection-title" tabindex="-1">Deine Wahlsammlung</h2>
       <button type="button" data-close aria-label="Sammlung schließen">

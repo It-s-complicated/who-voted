@@ -42,6 +42,7 @@ export class DogMotion {
   private frame = 0;
   private count = 0;
   private carrying = false;
+  private inDialog = false;
 
   constructor(root: HTMLElement, signal: AbortSignal) {
     this.root = root;
@@ -52,6 +53,7 @@ export class DogMotion {
     });
     observer.observe(this.art);
     const open = root.querySelector("[data-open]")!;
+    root.querySelector("dialog")!.addEventListener("close", () => { this.inDialog = false; }, { signal });
     open.addEventListener("pointerenter", this.greet, { signal });
     open.addEventListener("focus", this.greet, { signal });
     document.addEventListener("pointerover", this.glance, { signal });
@@ -73,6 +75,12 @@ export class DogMotion {
     });
   }
 
+  pauseForDialog() {
+    // Native dialogs restore focus before firing close. Skip that greeting.
+    this.inDialog = true;
+    this.stop();
+  }
+
   stop = () => {
     cancelAnimationFrame(this.frame);
     this.animations.forEach((animation) => animation.cancel());
@@ -90,7 +98,7 @@ export class DogMotion {
   }
 
   private get canPlay() {
-    return !document.hidden && !this.reduced.matches && !!this.art.animate && this.inView;
+    return !this.inDialog && !document.hidden && !this.reduced.matches && !!this.art.animate && this.inView;
   }
 
   private rotate(part: string, track: Turn[], ms = duration) {
@@ -187,7 +195,7 @@ export class DogMotion {
           const rise = 4 * u * (1 - u);
           x = from.x + (bite.x - from.x) * u;
           y = from.y + (bite.y - from.y) * u - arc * rise;
-          scale = .12 + (size - .12) * u + .69 * rise;
+          scale = .12 + (size - .12) * u + Math.min(.69, art.width / 280) * rise;
           angle = -20 + 10 * u + 34 * rise;
         } else if (t > release) {
           const u = (t - release) / (filed - release);

@@ -8,6 +8,10 @@ election-companion {
   font-variant-numeric: tabular-nums;
 
   &[hidden], & [hidden] { display: none; }
+  /* Reserve the exact shelf while the module loads, without exposing inert controls. */
+  @media (scripting: enabled) {
+    &[hidden]:not(:defined) { display: block; visibility: hidden; }
+  }
   & h2, & p, & ul { margin: 0; }
   & h2 {
     font: 610 clamp(1.25rem, 3vw, 1.67rem)/1.12 var(--font-display);
@@ -66,6 +70,11 @@ election-companion {
     flex-wrap: wrap;
     gap: .3rem .55rem;
   }
+  &:not([data-current]) .shelf {
+    grid-template-columns: minmax(0, 1fr) clamp(7.7rem, 16vw, 9rem);
+    padding-block: .45rem;
+  }
+  &:not([data-current]) .message h2 { font-size: clamp(1.1rem, 2.5vw, 1.4rem); }
   &:not([data-current]) .actions { display: none; }
   &:not([data-current]) .message { grid-row: 1 / -1; align-self: center; }
   & [data-add] {
@@ -164,6 +173,7 @@ election-companion {
   & li a { padding: .45rem 0; font-weight: 600; overflow-wrap: anywhere; justify-self: start; }
   & [data-remove] { color: var(--text-muted); }
   & [data-remove]:hover { color: var(--primary); }
+  & .storage-warning { margin: .55rem 0; font-size: .85rem; color: var(--text-muted); }
   & .storage { margin-top: 1rem; font-size: .83rem; }
   & .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (max-width: 42rem) {

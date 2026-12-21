@@ -1,10 +1,15 @@
 # Kalle
 
-A reader checking another result can return to the last different election they saved directly from the shelf. The save button turns into **Entfernen** so they can undo a save in place.
+A reader checking another result can return to the last different election
+they saved directly from the shelf. The save button turns into **Entfernen**
+so they can undo a save in place.
 
 ## Character and interaction
 
-Kalle is a round, black-and-white spaniel pup with a brass tag, a freckled muzzle and a wicker basket. He offers a paw, crouches, springs up with his front paws tucked, catches the chart, then bows to drop it into the basket. The entire catch takes 1.88 seconds.
+Kalle is a round, black-and-white spaniel pup with a brass tag, a freckled
+muzzle and a wicker basket. He offers a paw, crouches, springs up with his
+front paws tucked, catches the chart, then bows to drop it into the basket.
+The entire catch takes 1.88 seconds.
 
 The dog and the **Sammlung** label form one button. Hovering or focusing it
 triggers one brief greeting. Glances respond to the chart, the year selector and
@@ -34,7 +39,9 @@ There is no account, analytics event or additional data service.
 Run `pnpm test`, then `pnpm preview`. Open `/berlin/2023/` on a desktop and
 a narrow mobile viewport. Use the keyboard to collect and replay a catch, switch
 years, collect a second election, reload, follow a saved link and remove both.
-Repeat with reduced motion and blocked storage. Check that the shortcut never points back to the current election and that **Entfernen** leaves the other elections in place.
+Repeat with reduced motion and blocked storage. Check that the shortcut never
+points back to the current election and that **Entfernen** leaves the other
+elections in place.
 
 [Desktop](pr-assets/kalle-desktop.png) · [Mobile](pr-assets/kalle-mobile.png) ·
 [Collection](pr-assets/kalle-feature.png) · [GIF](pr-assets/kalle.gif) ·
