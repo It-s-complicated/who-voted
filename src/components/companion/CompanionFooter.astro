@@ -34,7 +34,9 @@ interface Props { comparison?: boolean }
       window.addEventListener("storage", (event) => {
         if (event.key === preferenceKey || event.key === null) sync();
       }, { signal });
-      window.addEventListener("pageshow", sync, { signal });
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) sync();
+      }, { signal });
       sync();
       this.hidden = false;
     }

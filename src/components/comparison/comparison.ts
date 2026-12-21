@@ -78,6 +78,7 @@ class ElectionComparison extends HTMLElement {
     const add = get<HTMLSelectElement>("[data-add-election]");
     const suggestion = get<HTMLButtonElement>("[data-suggestion]");
     const merge = get<HTMLButtonElement>("[data-merge]");
+    const sharedNote = get("[data-shared-note]");
     const own = get<HTMLAnchorElement>("[data-own]");
     const sources = get("[data-sources]");
     const evidence = new Map(Array.from(sources.querySelectorAll<HTMLElement>("[data-source-id]"),
@@ -112,9 +113,10 @@ class ElectionComparison extends HTMLElement {
       const { ids, temporary } = readCollection(allowed);
       if (state.shared) {
         merge.hidden = state.ids.every((id) => ids.includes(id));
-        get("[data-shared-note]").textContent = merge.hidden && state.ids.length
+        const note = merge.hidden && state.ids.length
           ? "Geteilter Vergleich · Alle gezeigten Wahlen sind in deiner Auswahl."
           : "Geteilter Vergleich · Deine Auswahl bleibt unverändert.";
+        if (sharedNote.textContent !== note) sharedNote.textContent = note;
         own.href = comparisonPath(null, state.basis);
       } else {
         state.ids = ids;
@@ -250,7 +252,11 @@ class ElectionComparison extends HTMLElement {
       render();
     };
     document.addEventListener("astro:after-swap", fromLocation, { signal });
-    window.addEventListener("pageshow", fromLocation, { signal });
+    // The initial pageshow can arrive long after the controls are usable.
+    // Rebuilding then would discard an open picker or a keyboard preview.
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) fromLocation();
+    }, { signal });
     render();
   }
 

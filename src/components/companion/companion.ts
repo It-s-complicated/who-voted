@@ -41,7 +41,9 @@ class ElectionCompanion extends HTMLElement {
       if (event.key === storageKey || event.key === null) this.refresh();
     }, { signal });
     document.addEventListener("pico-visibility", () => this.motion?.stop(), { signal });
-    window.addEventListener("pageshow", this.refresh, { signal });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) this.refresh();
+    }, { signal });
   }
 
   disconnectedCallback() {
