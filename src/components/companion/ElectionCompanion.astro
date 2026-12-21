@@ -1,0 +1,105 @@
+---
+import { getCollection } from "astro:content";
+import type { ElectionData } from "../../data/election";
+import artwork from "./dog.svg?raw";
+import "./companion.css";
+import { sourceGuide } from "../../data/comparison";
+
+interface Props {
+  election?: ElectionData;
+}
+
+const { election } = Astro.props;
+const current = election && `${election.state.slug}/${election.year}`;
+const entries = await getCollection("elections");
+const catalog = entries.map(({ id, data }) => ({
+  id, title: `${data.state.name} ${data.year}`,
+}));
+const guide = election && sourceGuide(election);
+---
+
+<election-companion data-current={current} data-catalog={JSON.stringify(catalog)} hidden>
+  <section class="shelf" aria-label="Wahlen sammeln">
+    <div class="message">
+      {election && guide ? (
+        <>
+          <h2>Woher kommen die Zahlen?</h2>
+          <p>Der Stichtag für die Bevölkerung liegt <strong>{guide.gap}</strong>.</p>
+          <details>
+            <summary>Originalquellen ansehen</summary>
+            <dl>
+              {guide.sources.map(({ id, label, date, dateText, href, publisher, format }) => (
+                <div>
+                  <dt>
+                    {id === "results" ? "Wahltag" : "Bevölkerung"} · <time datetime={date}>{dateText}</time>
+                  </dt>
+                  <dd>{label}</dd>
+                  <dd><a href={href} data-source={id}>{publisher} ({format})</a></dd>
+                </div>
+              ))}
+            </dl>
+            <p>{election.population.note}</p>
+          </details>
+        </>
+      ) : (
+        <>
+          <h2>Fritz zeigt die Quellen.</h2>
+          <p>Wähle eine Wahl aus. Fritz zeigt dir, von wann die Zahlen stammen und wer sie veröffentlicht hat.</p>
+        </>
+      )}
+    </div>
+    <div class="actions">
+      {election && (
+        <>
+          <button type="button" data-add>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4h12v17l-6-4-6 4Z" />
+              <path d="m4 12 5 5L20 6" />
+            </svg>
+            <span>Wahl sammeln</span>
+          </button>
+          <button type="button" class="replay" data-replay hidden aria-label="Fang wiederholen" title="Fang wiederholen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+          </button>
+        </>
+      )}
+    </div>
+    <button type="button" class="collection" data-open aria-haspopup="dialog" aria-controls="collection-dialog">
+      <span class="artwork" aria-hidden="true" set:html={artwork}/>
+      <span class="ledge">
+        Sammlung <span data-count>0</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </span>
+    </button>
+  </section>
+  <p class="storage-warning" data-warning hidden></p>
+  <div class="flight" data-flight aria-hidden="true" inert hidden>
+    <span></span>
+    <div></div>
+  </div>
+  <p class="sr-only" role="status" data-announcement></p>
+  <dialog closedby="any" id="collection-dialog" aria-labelledby="collection-title">
+    <div class="dialog-heading">
+      <h2 id="collection-title" tabindex="-1">Deine Wahlsammlung</h2>
+      <button type="button" data-close aria-label="Sammlung schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg>
+      </button>
+    </div>
+    <p data-empty>Noch keine Wahl gesammelt. Wähle eine Wahl aus und drücke „Wahl sammeln“.</p>
+    <ul data-list></ul>
+    <template>
+      <li>
+        <a></a>
+        <button type="button" data-remove>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14m-8 4v6m4-6v6"/></svg>
+        </button>
+      </li>
+    </template>
+    <p class="storage" data-storage></p>
+    <p class="sr-only" role="status" data-announcement></p>
+  </dialog>
+</election-companion>
+
+<script>
+  import "./companion";
+</script>
