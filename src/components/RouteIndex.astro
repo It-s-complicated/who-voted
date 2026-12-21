@@ -23,6 +23,7 @@ interface Props {
 const { title, description, links, breadcrumbs } = Astro.props;
 const pageTitle = Astro.url.pathname === "/" ? title : `${title} · Wer hat gewählt?`;
 const ogCard = await renderCard("og", { heading: title });
+const comparison = Astro.slots.has("comparison");
 ---
 
 <!doctype html>
@@ -49,13 +50,17 @@ const ogCard = await renderCard("og", { heading: title });
     <ClientRouter />
   </head>
   <body>
-    <main>
+    <main class:list={{ comparison }}>
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-      <header>
-        <h1>{title}</h1>
-        <p>{description}</p>
-      </header>
-      <ElectionCompanion />
+      {comparison ? <slot name="comparison" /> : (
+        <>
+          <header>
+            <h1>{title}</h1>
+            <p>{description}</p>
+          </header>
+          <ElectionCompanion />
+        </>
+      )}
       <slot />
       {Astro.slots.has("default") ? null : links && links.length > 0 ? (
         <ul>
@@ -66,13 +71,14 @@ const ogCard = await renderCard("og", { heading: title });
       ) : (
         <p class="empty">Noch keine Wahljahre verfügbar. Die Wahldaten werden vorbereitet.</p>
       )}
-      <footer><CompanionFooter /></footer>
+      <footer><CompanionFooter comparison={comparison} /></footer>
     </main>
   </body>
 </html>
 
 <style>
   main { line-height: 1.55; }
+  .comparison { max-width: 52rem; container: comparison / inline-size; }
   p { max-width: 65ch; margin: 0; color: var(--text-muted); }
   ul { list-style: none; padding: 0; margin: 0; }
   li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--divider); }

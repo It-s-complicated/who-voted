@@ -1,22 +1,26 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { states } from '../src/data/states.ts';
-import { dogs } from '../src/components/companion/preference.ts';
 
 function checkCompanion(html, route) {
   const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1];
-  assert.ok(footer?.includes('data-companion-footer'), `${route}: companion selector inside the footer`);
-  assert.ok(footer.includes('id="wahlhund-auswahl"'), `${route}: direct link to the picker`);
-  assert.deepEqual([...footer.matchAll(/<input\b[^>]*type="radio"[^>]*name="wahlhund"[^>]*value="([^"]+)"/g)].map((match) => match[1]),
-    [...dogs, 'none'], `${route}: five dogs and the option to hide them`);
-  assert.ok(html.includes('data-dog="pico"'), `${route}: default companion`);
-  assert.equal(html.match(/<election-companion\b/g)?.length, 1, `${route}: one companion`);
-  assert.equal(html.match(/id="collection-dialog"/g)?.length, 1, `${route}: one shared collection`);
-  for (const dog of dogs) {
-    assert.ok(html.includes(`data-panel="${dog}"`), `${route}: missing ${dog} content`);
-  }
+  assert.ok(footer?.includes('<pico-preference'), `${route}: footer preference`);
+  assert.ok(footer.includes('type="checkbox"') && footer.includes('Pico anzeigen'), `${route}: hide or show Pico`);
+  assert.equal(html.match(/<span\b[^>]*\bdata-pico\b/g)?.length, 1, `${route}: one Pico`);
+  if (route === 'comparison') return;
+  assert.ok(footer.includes('href="/vergleich/"'), `${route}: footer comparison link`);
+  assert.equal(html.match(/<election-companion\b/g)?.length, 1, `${route}: one comparison entry point`);
+  assert.match(html, /<a [^>]*data-open[^>]*href="\/vergleich\/"/, `${route}: open comparison`);
 }
 
+const comparison = readFileSync('dist/vergleich/index.html', 'utf8');
+checkCompanion(comparison, 'comparison');
+assert.match(comparison, /<election-comparison\b/);
+assert.match(comparison, /<select data-add-election/);
+assert.deepEqual([...comparison.matchAll(/name="basis" value="([^"]+)"/g)].map((match) => match[1]), ['residents', 'eligible']);
+assert.ok(comparison.includes('data-copy') && comparison.includes('data-merge'));
+const evidence = new Map([...comparison.matchAll(/<section [^>]*data-source-id="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)]
+  .map(([, id, section]) => [id, section]));
 assert.equal(Object.keys(states).length, 16);
 const home = readFileSync('dist/index.html', 'utf8');
 const addButton = /<button\b[^>]*\bdata-add\b/;
@@ -51,6 +55,16 @@ for (const [slug, state] of Object.entries(states)) {
     assert.ok(dateGroup?.includes(`href="/${slug}/${year}/"`), `${slug}/${year}: link belongs to its shared date group`);
     const data = JSON.parse(readFileSync(`public/data/${slug}/${year}.json`, 'utf8'));
     assert.equal(data.year, year);
+    const section = evidence.get(`${slug}/${year}`);
+    assert.ok(section?.includes(data.population.referenceDate) && section.includes(data.electionDate), `${slug}/${year}: reference dates`);
+    for (const id of ['results', data.population.sourceId]) {
+      const source = data.sources.find((source) => source.id === id);
+      assert.ok(section.includes(source.url.replaceAll('&', '&amp;')), `${slug}/${year}: ${id} source URL`);
+      assert.ok(section.includes(source.publisher), `${slug}/${year}: ${id} publisher`);
+    }
+    for (const number of [data.population.residents, data.eligibility.eligible, data.eligibility.notEligible, data.turnout.voters, data.turnout.nonVoters]) {
+      assert.ok(section.includes(number.toLocaleString('de-DE')), `${slug}/${year}: raw counts`);
+    }
     const diagram = readFileSync(`dist/${slug}/${year}/index.html`, 'utf8');
     checkCompanion(diagram, `${slug}/${year}`);
     assert.ok(diagram.includes(`data-current="${slug}/${year}"`) && addButton.test(diagram), `${slug}/${year}: collect correct election`);
@@ -62,4 +76,5 @@ for (const [slug, state] of Object.entries(states)) {
     assert.ok(diagram.includes(`: ${resultLabel} Wahlergebnis</a>`), `${slug}/${year}: source result status`);
   }
 }
-console.log('Verified all 16 state pages, diagram links, and available diagrams.');
+assert.equal(evidence.size, expectedDates.length);
+console.log('Verified all 16 states, diagrams, comparison controls and election sources.');

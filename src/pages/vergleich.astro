@@ -1,0 +1,116 @@
+---
+import { getCollection } from "astro:content";
+import RouteIndex from "../components/RouteIndex.astro";
+import Pico from "../components/companion/Pico.astro";
+import Sources from "../components/comparison/Sources.astro";
+import { comparisonEntry, comparisonPath } from "../data/comparison";
+import "../components/comparison/comparison.css";
+
+const entries = (await getCollection("elections")).toSorted((a, b) =>
+  a.data.state.name.localeCompare(b.data.state.name, "de-DE") || b.data.year - a.data.year
+);
+const catalog = entries.map(({ id, data }) => comparisonEntry(id, data));
+const example = comparisonPath(["berlin/2023", "niedersachsen/2022"], "residents");
+const title = "Wahlen vergleichen";
+---
+
+<RouteIndex
+  title={title}
+  description="Vergleiche Wahlbeteiligung, Nichtwahl und Wahlberechtigung bei deutschen Landtagswahlen."
+  breadcrumbs={[{ label: "Startseite", href: "/", home: true }, { label: title }]}
+>
+  <header slot="comparison" class="comparison-heading">
+    <h1>{title}</h1>
+    <Pico />
+  </header>
+
+  <election-comparison data-catalog={JSON.stringify(catalog)} hidden>
+    <div class="shared" data-shared hidden>
+      <p>Geteilter Vergleich · Deine Auswahl bleibt unverändert.</p>
+      <button type="button" data-merge>Zur Auswahl hinzufügen</button>
+      <a href="/vergleich/" data-own>Eigene Auswahl</a>
+    </div>
+    <p class="notice" data-missing hidden>Einige Wahlen aus diesem Link sind nicht verfügbar.</p>
+    <p class="empty" data-empty hidden>Wähle zwei oder mehr Wahlen aus. Du kannst sie hier oder auf den Wahlseiten hinzufügen.</p>
+
+    <div class="controls">
+      <fieldset class="basis">
+        <legend class="sr-only">Worauf beziehen sich die Anteile?</legend>
+        <label><input type="radio" name="basis" value="residents" checked />Alle Einwohner:innen</label>
+        <label><input type="radio" name="basis" value="eligible" />Nur Wahlberechtigte</label>
+      </fieldset>
+      <label class="choose add">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-add-label>Wahl hinzufügen</span>
+        <select data-add-election autocomplete="off"></select>
+      </label>
+    </div>
+
+    <div class="legend">
+      <span><i class="voters"></i>Gewählt</span>
+      <span><i class="abstained"></i>Wahlberechtigt, aber nicht gewählt</span>
+      <span data-excluded><i class="excluded"></i>Nicht wahlberechtigt</span>
+    </div>
+    <div class="rows" data-rows></div>
+    <template data-template>
+      <section class="row">
+        <div class="row-heading">
+          <h2>
+            <label class="choose">
+              <span data-name></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+              <select data-replace autocomplete="off"></select>
+            </label>
+          </h2>
+          <span class="meta" data-meta></span>
+          <button type="button" class="remove" data-remove>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+          </button>
+        </div>
+        <div class="bar" role="img"></div>
+        <div class="values" aria-hidden="true"></div>
+        <div class="caption">
+          <span data-caption></span>
+          <a data-page-link>Zur Wahl</a>
+        </div>
+      </section>
+    </template>
+
+    <div class="insight" aria-live="polite" aria-atomic="true">
+      <p data-takeaway></p>
+      <p data-context></p>
+      <p data-ages></p>
+    </div>
+    <button type="button" class="suggestion" data-suggestion hidden></button>
+    <a class="example" data-example href={example} hidden>Beispiel ansehen · Berlin 2023 und Niedersachsen 2022</a>
+
+    <div class="more" data-more>
+      <details>
+        <summary>Zahlen und Quellen</summary>
+        <p>Die Anteile sind gerundet. Abstände werden vor dem Runden berechnet. Die Bevölkerungszahlen stammen vom jeweils angegebenen Stichtag.</p>
+        <div data-sources>
+          {entries.map(({ id, data }) => <Sources id={id} election={data} />)}
+        </div>
+      </details>
+      <button type="button" data-copy>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m10 14 4-4M7.5 11.5l-2 2a4 4 0 1 0 5 5l2-2M16.5 12.5l2-2a4 4 0 1 0-5-5l-2 2"/>
+        </svg>
+        Link kopieren
+      </button>
+    </div>
+    <label class="copy-fallback" hidden>
+      Link zum Vergleich
+      <input type="text" readonly data-url />
+    </label>
+    <p role="status" data-feedback></p>
+    <p class="storage" data-storage></p>
+  </election-comparison>
+  <noscript>
+    <p>Zum Auswählen und Vergleichen wird JavaScript benötigt. Die <a href="/">einzelnen Wahlergebnisse</a> sind auch ohne JavaScript verfügbar.</p>
+  </noscript>
+</RouteIndex>
+
+<script>
+  import "../components/comparison/comparison";
+</script>

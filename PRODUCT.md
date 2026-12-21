@@ -57,14 +57,15 @@ Politically neutral: explain the data without endorsing parties or telling peopl
 - Make every figure traceable to its official source.
 - Keep denominators, dates, and estimates explicit so comparisons remain honest.
 
-## Optional election companion
+## Election comparison
 
-Pico introduces the difference between turnout among eligible voters and
-voters as a share of all residents. The footer lets readers select another
-guide or hide the companion. Each guide has a distinct task, and the same
-collection compares saved elections across every choice.
+The saved selection opens directly in a comparison. Start with the whole
+population and let the reader switch to eligible voters. Keep elections in
+selection order so the same bars can be compared on either basis. Use people
+as the unit across all electoral systems. Show voting ages, preliminary
+results, reference dates and links to the original counts.
 
-Keep the chart, methodology, source links and exports usable without a dog
-or browser storage. Save the choice and collection locally. The
-[companion notes](design/MASCOT.md) describe all five guides and the
-reduced-motion behavior.
+Pico is the only companion. Readers can hide him in the footer and keep all
+comparison controls. A shared link opens a separate selection. Only an
+explicit request adds those elections to the reader’s own selection. The
+[interaction notes](design/MASCOT.md) cover sharing, storage and motion.

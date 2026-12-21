@@ -1,70 +1,70 @@
-# Choosing a Wahlhund
+# Comparing elections with Pico
 
-Open **Wahlhund** in the footer of the home page, a state or an election.
-The illustrated radio group applies each choice immediately. The link below
-the choices takes the reader back to the selected guide. A direct link ending
-in `#wahlhund-auswahl` opens the picker.
+Choose **Zum Vergleich** on an election page. The two percentages above
+the button count the same people against two different groups. **Zweite
+Wahl wählen** opens the saved election and a suggestion. The first choice
+is a previous election in that state, followed by another year there, a
+same-day election, or a nearby election with the same voting age.
 
-| Choice | On an election page |
-| --- | --- |
-| Pico (default) | Compare voters as a share of eligible voters and of the resident population. |
-| Lotte | Read three steps covering eligibility, participation and how many votes a person can cast. |
-| Juno | Explore another year in the same state, an election on the same day or one with the same minimum voting age. |
-| Fritz | Compare the population reference date to election day. Look up original sources, table locations where available, and dates of retrieval. |
-| Kalle | Jump to the last other election saved or undo the current save directly. |
-| Kein Wahlhund | Hide the guide. The footer still offers saving and the complete collection. |
+**Vergleich** opens the selection directly from the home page, a state or
+an election. On `/vergleich/`, add another election, replace a row by
+choosing its name or remove it with the × button. With a keyboard, browse
+a closed menu with the arrow keys, press Enter to confirm or Escape to
+cancel. **Zur Wahl** opens the original diagram.
 
-## One collection
+## Reading the comparison
 
-**Sammlung** opens the same comparison from the guide or the footer. Every row
-gives both percentages, the voter count and group totals, the election date,
-result status, minimum voting age and population reference date. Both shares
-count people, including in states where a person has several votes.
+- **Alle Einwohner:innen** divides voters, eligible non-voters and residents
+  without voting rights by the resident population at its reference date.
+- **Nur Wahlberechtigte** divides voters and eligible non-voters by the
+  eligible population. Both views count people even where each voter can
+  cast multiple votes.
+- The summary compares the highest and lowest unrounded shares in percentage
+  points. The rows keep their original order. **Zahlen und Quellen** gives
+  the raw counts, dates, result status, minimum age and sources for each row.
 
-The browser stores only the following values.
+## Sharing and storage
 
-- `who-voted:wahlhund:v1` holds a dog ID or `none`. Missing or unknown values
-  fall back to Pico.
-- `who-voted:collection:v1` holds an ordered, deduplicated list of election IDs.
-  The current catalog supplies names, links and numbers. A tab with an older
-  catalog keeps well-formed IDs it cannot display so other tabs can use them.
+**Link kopieren** includes the selected IDs in order and the active basis.
+If clipboard access fails, the page selects the link for manual copying.
+Try `/vergleich/?w=berlin/2023,niedersachsen/2022&basis=wahlberechtigte`.
 
-Both settings follow the reader across pages and tabs on the same origin.
-Collection writes use Web Locks when available. If storage access fails, the
-affected setting stays in memory during client navigation and the page warns
-that a reload can lose changes. The chart and table work without JavaScript.
+A URL with a `w` parameter always opens a separate comparison. Editing it
+updates the URL. **Zur Auswahl hinzufügen** appends missing elections to
+the reader's own selection. **Eigene Auswahl** returns to the saved rows.
+An empty or invalid shared link stays separate, and unavailable IDs are
+ignored with a notice.
 
-## Motion and keyboard use
+The browser stores the ordered IDs in `who-voted:collection:v1`. Each
+build looks up the figures locally. Older tabs preserve well-formed IDs from
+newer catalogs. Updates use Web Locks where available and follow changes
+in other tabs. If storage is blocked, the page warns that local changes
+last only until a reload. Without JavaScript the individual diagrams,
+tables and source links are still available.
 
-The selected portrait greets the reader once in the footer. Selecting another
-option, closing the picker or leaving the page stops the gesture. Use the
-arrow keys to switch, and Escape to collapse the picker and return focus to
-the trigger. The group's radio selection and accompanying text remain visible
-without motion.
+## Optional motion
 
-Saving records the election immediately. The dog catches an inert miniature
-of the page's actual chart and files it in a box, book, satchel, tray or
-basket. The card follows a shorter path in narrow layouts. Up to three slips
-represent the saved elections. The count gives the total. **Fang wiederholen**
-replays the catch without changing the collection.
+**Pico anzeigen** in the footer controls only the illustration and its
+replay button. The preference uses `who-voted:wahlhund:v1`. The value
+`none` keeps Pico hidden. All other values show him.
 
-With reduced motion the guide stays still, the count and slips update
-immediately, and replay is hidden. There is no continuous idle animation.
+The selection is saved before Pico catches a miniature of the actual
+diagram. The card follows a shorter path in narrow layouts. Up to three
+slips represent the selection and the counter shows its full size.
+**Fang wiederholen** replays the catch. With reduced motion the count and
+slips update immediately, Pico stays still and replay is hidden.
 
 ## Verification
 
 Run `pnpm test`, then `pnpm preview`. Check the following on desktop and a phone.
 
-1. Open `/berlin/2023/` with empty storage. Save the election with Pico.
-2. Select Lotte in the footer and use **Zu Lotte**. Try the arrows, then
-   open Hamburg 2025 and check that the third step explains five votes.
-3. Save Hamburg. Switch to Kalle, follow the Berlin shortcut, and compare
-   both entries in **Sammlung**.
-4. Choose **Kein Wahlhund** and reload. Open the collection from the footer,
-   then restore a dog. The saved elections should still be there.
-5. Repeat with a keyboard, reduced motion, two tabs and blocked storage.
-
-[Desktop picker](pr-assets/selector-desktop.png) ·
-[Mobile picker](pr-assets/selector-mobile.png) ·
-[Comparison](pr-assets/collection.png) ·
-[GIF](pr-assets/selector.gif) · [MP4](pr-assets/selector.mp4)
+1. Save Berlin 2026. Confirm that Berlin 2023 is suggested. Accept it and
+   check the different voting ages and the preliminary result label.
+2. Open `/vergleich/?w=berlin/2023,niedersachsen/2022`. Niedersachsen leads
+   by 3.7 percentage points among residents. Switch to eligible voters and
+   confirm that Berlin leads by 2.6 points.
+3. Copy the link, edit a row, go back to the saved selection and reopen
+   the copied link. Verify the original order and basis. Merge and confirm
+   that Berlin 2023 appears only once.
+4. Hide Pico and reload. Add another election and check the comparison
+   in a second tab. Repeat with storage blocked and with reduced motion.

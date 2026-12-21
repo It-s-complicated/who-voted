@@ -1,37 +1,27 @@
-export const dogs = ["pico", "lotte", "juno", "fritz", "kalle"] as const;
-export type Dog = typeof dogs[number];
-export type Choice = Dog | "none";
 export const preferenceKey = "who-voted:wahlhund:v1";
-export const defaultDog: Dog = "pico";
 
-export function parseChoice(value: string | null): Choice {
-  return value === "none" ? value : dogs.find((dog) => dog === value) ?? defaultDog;
-}
-
-// Keep the choice across client navigation if storage is unavailable or full.
-// The collection has its own key and can still be readable in this case.
-let choice: Choice = defaultDog;
+// Preserve the opt-out from the earlier picker. Any old dog name means Pico.
+let hidden = false;
 let temporary = false;
 
 export function readPreference() {
   if (!temporary) {
     try {
-      choice = parseChoice(localStorage.getItem(preferenceKey));
+      hidden = localStorage.getItem(preferenceKey) === "none";
     } catch {
       temporary = true;
     }
   }
-  return { choice, temporary };
+  return { hidden, temporary };
 }
 
-export function savePreference(next: Choice) {
-  choice = next;
+export function setPicoHidden(value: boolean) {
+  hidden = value;
   if (!temporary) {
     try {
-      localStorage.setItem(preferenceKey, choice);
+      localStorage.setItem(preferenceKey, hidden ? "none" : "pico");
     } catch {
       temporary = true;
     }
   }
-  return { choice, temporary };
 }

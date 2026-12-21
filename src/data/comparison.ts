@@ -1,113 +1,107 @@
 import type { ElectionData } from "./election";
 
-const number = new Intl.NumberFormat("de-DE");
-const fullDate = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
-const percent = new Intl.NumberFormat("de-DE", {
-  style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1,
+export type Basis = "residents" | "eligible";
+
+export function comparisonEntry(id: string, data: ElectionData) {
+  return {
+    id,
+    state: data.state.name,
+    year: data.year,
+    date: data.electionDate,
+    age: data.votingAge,
+    preliminary: data.resultStatus === "preliminary",
+    voters: data.turnout.voters,
+    eligible: data.eligibility.eligible,
+    residents: data.population.residents,
+  };
+}
+
+export type Entry = ReturnType<typeof comparisonEntry>;
+export const title = (item: Entry) => `${item.state} ${item.year}`;
+
+export const count = new Intl.NumberFormat("de-DE");
+const decimal = new Intl.NumberFormat("de-DE", {
+  minimumFractionDigits: 1, maximumFractionDigits: 1,
 });
 
-// Both comparisons count people. Ballots and party votes never enter the ratio.
-export function turnoutStats(data: ElectionData) {
-  const { voters } = data.turnout;
-  const shareOf = (total: number) => ({
-    total: number.format(total),
-    share: total ? percent.format(voters / total) : "–",
-    width: total ? `${100 * voters / total}%` : "0%",
-  });
-  const result = data.resultStatus === "preliminary" ? "vorläufig" : "endgültig";
-  return {
-    voters: number.format(voters),
-    eligible: shareOf(data.eligibility.eligible),
-    residents: shareOf(data.population.residents),
-    context: [
-      fullDate.format(new Date(data.electionDate)), result,
-      `Wahlalter ab ${data.votingAge}`,
-      `Bevölkerung vom ${fullDate.format(new Date(data.population.referenceDate))}`,
-    ].join(" · "),
-  };
+export function share(part: number, total: number) {
+  const value = total ? 100 * part / total : 0;
+  return { text: total ? `${decimal.format(value)} %` : "–", width: `${value}%` };
 }
 
-export function readingGuide(data: ElectionData) {
-  const { voters, nonVoters } = data.turnout;
-  const { votesPerVoter, label } = data.secondVotes;
-  const unit = votesPerVoter === 1 ? "höchstens eine Stimme" : `bis zu ${votesPerVoter} Stimmen`;
-  return [
-    {
-      question: "Wer durfte wählen?",
-      answer: `Von ${number.format(data.population.residents)} Einwohner:innen waren ${number.format(data.eligibility.eligible)} wahlberechtigt. Das Mindestalter lag bei ${data.votingAge} Jahren.`,
-    },
-    {
-      question: "Wer hat gewählt?",
-      answer: `Von den Wahlberechtigten haben ${number.format(voters)} gewählt. Die anderen ${number.format(nonVoters)} haben nicht gewählt.`,
-    },
-    {
-      question: "Was zeigen die Parteibänder?",
-      answer: `Bei „${label}“ zählt die Grafik pro Person ${unit}. Die Bänder stehen für Stimmen.`,
-    },
+// Both views count people. Multiple votes per person never change these bars.
+export function breakdown(item: Entry, basis: Basis) {
+  const total = item[basis];
+  const parts = [
+    { key: "voters", label: "Gewählt", value: item.voters },
+    { key: "abstained", label: "Wahlberechtigt, aber nicht gewählt", value: item.eligible - item.voters },
   ];
+  if (basis === "residents") {
+    parts.push({ key: "excluded", label: "Nicht wahlberechtigt", value: item.residents - item.eligible });
+  }
+  return parts.map((part) => ({ ...part, ...share(part.value, total) }));
 }
 
-interface Entry { id: string; data: ElectionData }
-
-// Prefer another year in this state, then a shared election day, then a shared
-// minimum age. Show each election once, with the most specific connection.
-export function relatedElections(current: ElectionData, entries: Entry[]) {
-  const others = entries
-    .filter(({ data }) => data.state.slug !== current.state.slug || data.year !== current.year)
-    .toSorted((a, b) => b.data.electionDate.localeCompare(a.data.electionDate)
-      || a.data.state.name.localeCompare(b.data.state.name, "de-DE"));
-  const groups = [
-    {
-      matches: (data: ElectionData) => data.state.slug === current.state.slug,
-      reason: (data: ElectionData) => `Eine weitere Wahl im selben Bundesland. Das Wahlalter lag bei ${data.votingAge} Jahren.`,
-    },
-    {
-      matches: (data: ElectionData) => data.electionDate === current.electionDate,
-      reason: () => `Auch dort wurde am ${fullDate.format(new Date(current.electionDate))} gewählt.`,
-    },
-    {
-      matches: (data: ElectionData) => data.votingAge === current.votingAge,
-      reason: () => `Auch dort durfte man ab ${current.votingAge} Jahren wählen.`,
-    },
-  ];
-  const seen = new Set<string>();
-  return groups.flatMap(({ matches, reason }) => others
-    .filter(({ id, data }) => matches(data) && !seen.has(id))
-    .map(({ id, data }) => {
-      seen.add(id);
-      return { id, title: `${data.state.name} ${data.year}`, reason: reason(data) };
-    }));
-}
-
-// Count calendar days in UTC. Some population snapshots come after election day.
-export function referenceGap(electionDate: string, referenceDate: string) {
-  const days = (Date.parse(referenceDate) - Date.parse(electionDate)) / 86_400_000;
-  if (days === 0) return "am Wahltag";
-  const count = Math.abs(days);
-  return `${count} ${count === 1 ? "Tag" : "Tage"} ${days < 0 ? "vor" : "nach"} dem Wahltag`;
-}
-
-export function sourceGuide(data: ElectionData) {
-  const { electionDate, population, resultStatus } = data;
-  const result = resultStatus === "preliminary" ? "Vorläufiges Ergebnis" : "Endgültiges Ergebnis";
-  const source = (id: string, label: string, date: string) => {
-    const item = data.sources.find((entry) => entry.id === id);
-    if (!item) throw new Error(`Missing source ${id} for ${data.id}`);
-    // The publisher's filename can differ from our local copy (e.g. NRW 2022).
-    const extension = new URL(item.url).pathname.match(/[.]([a-z0-9]+)$/i)?.[1] ?? item.file.split(".").at(-1)!;
-    const retrieved = typeof item.retrievedAt === "string" ? item.retrievedAt : undefined;
-    return {
-      id, label, date, dateText: fullDate.format(new Date(date)),
-      href: item.url, publisher: item.publisher, format: extension.toUpperCase(),
-      location: item.location,
-      retrieval: retrieved ? { date: retrieved, text: fullDate.format(new Date(retrieved)) } : undefined,
+// Compare unrounded shares. Each row keeps its selection order, even when
+// changing the denominator reverses the order of the results.
+export function comparisonSummary(items: Entry[], basis: Basis) {
+  if (items.length < 2 || items.some((item) => !item[basis])) return null;
+  const ratio = (item: Entry) => item.voters / item[basis];
+  const sorted = items.toSorted((a, b) => ratio(b) - ratio(a));
+  const high = sorted[0], low = sorted[sorted.length - 1];
+  const difference = 100 * (ratio(high) - ratio(low));
+  const noun = basis === "residents" ? "Der Anteil der Wählenden an der Bevölkerung" : "Die Wahlbeteiligung";
+  const label = (item: Entry) => items.some((other) => other !== item && other.state === item.state)
+    ? title(item) : item.state;
+  const rounded = decimal.format(difference);
+  const sameState = high.state === low.state;
+  const statement = difference < .1
+    ? { before: `${noun} unterscheidet sich um `, gap: "weniger als 0,1 Prozentpunkte", after: "." }
+    : {
+      before: `${noun} lag in ${label(high)} um `,
+      gap: `${rounded} ${rounded === "1,0" ? "Prozentpunkt" : "Prozentpunkte"}`,
+      after: sameState ? ` höher als ${low.year}.` : ` höher als in ${label(low)}.`,
     };
-  };
+  let context = "";
+  if (items.length === 2) {
+    const [a, b] = items;
+    const eligible = (item: Entry) => share(item.eligible, item.residents).text;
+    context = sameState
+      ? `Wahlberechtigt waren ${a.year} ${eligible(a)} der Bevölkerung und ${b.year} ${eligible(b)}.`
+      : `Wahlberechtigt waren ${eligible(a)} der Bevölkerung in ${a.state} und ${eligible(b)} in ${b.state}.`;
+  }
+  return { ...statement, context, differentAges: items.some((item) => item.age !== high.age) };
+}
+
+// Prefer a previous election in this state, then a later one, then the
+// same day. Otherwise pick a nearby election with the same minimum age.
+export function suggestElection(current: Entry, catalog: Entry[]): Entry | undefined {
+  const others = catalog.filter((item) => item.id !== current.id);
+  const sameState = others.filter((item) => item.state === current.state);
+  const distance = (item: Entry) => Math.abs(Date.parse(item.date) - Date.parse(current.date));
+  return sameState.filter((item) => item.year < current.year).toSorted((a, b) => b.year - a.year)[0]
+    ?? sameState.toSorted((a, b) => a.year - b.year)[0]
+    ?? others.find((item) => item.date === current.date)
+    ?? others.filter((item) => item.age === current.age).toSorted((a, b) => distance(a) - distance(b))[0];
+}
+
+// No w parameter means the reader's saved comparison. An empty or invalid
+// shared selection must never silently become their private collection.
+export function readComparison(url: URL, allowed: ReadonlySet<string>) {
+  const params = url.searchParams;
+  const basis: Basis = params.get("basis") === "wahlberechtigte" ? "eligible" : "residents";
+  const requested = params.getAll("w").flatMap((value) => value.split(",")).filter(Boolean);
   return {
-    gap: referenceGap(electionDate, population.referenceDate),
-    sources: [
-      source("results", result, electionDate),
-      source(population.sourceId, population.basis, population.referenceDate),
-    ],
+    basis,
+    shared: params.has("w"),
+    ids: [...new Set(requested.filter((id) => allowed.has(id)))],
+    missing: requested.some((id) => !allowed.has(id)),
   };
+}
+
+export function comparisonPath(ids: string[] | null, basis: Basis) {
+  const params = [];
+  if (ids) params.push("w=" + ids.map((id) => id.split("/").map(encodeURIComponent).join("/")).join(","));
+  if (basis === "eligible") params.push("basis=wahlberechtigte");
+  return "/vergleich/" + (params.length ? "?" + params.join("&") : "");
 }

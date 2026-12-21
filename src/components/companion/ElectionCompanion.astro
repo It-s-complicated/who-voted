@@ -1,122 +1,72 @@
 ---
 import { getCollection } from "astro:content";
 import type { ElectionData } from "../../data/election";
-import ElectionTools from "./ElectionTools.astro";
-import { defaultDog, dogs, preferenceKey } from "./preference";
+import { count, share } from "../../data/comparison";
+import Pico from "./Pico.astro";
 import "./companion.css";
-import { turnoutStats } from "../../data/comparison";
 
-interface Props {
-  election?: ElectionData;
-}
+interface Props { election?: ElectionData }
 
 const { election } = Astro.props;
 const current = election && `${election.state.slug}/${election.year}`;
-const entries = await getCollection("elections");
-const catalog = entries.map(({ id, data }) => ({
-  id, title: `${data.state.name} ${data.year}`, stats: turnoutStats(data),
-}));
+const catalog = (await getCollection("elections")).map(({ id }) => id);
+const eligible = election && share(election.turnout.voters, election.eligibility.eligible);
+const residents = election && share(election.turnout.voters, election.population.residents);
 ---
 
-<election-companion data-dog={defaultDog} data-current={current} data-catalog={JSON.stringify(catalog)} hidden>
-  <!-- Reserve the saved layout before first paint, even if the module loads late. -->
-  <script is:inline define:vars={{ dogs, preferenceKey }}>
-    const host = document.currentScript.parentElement;
-    if (host && !host.matches(":defined")) {
-      try {
-        const saved = localStorage.getItem(preferenceKey);
-        if (saved === "none" || dogs.includes(saved)) host.dataset.dog = saved;
-      } catch {
-        // The default also works without storage.
-      }
-    }
-  </script>
-  <section class="shelf" id="wahlhund" tabindex="-1" aria-label="Wahlen sammeln">
-    {election ? <ElectionTools election={election} entries={entries} /> : (
-      <>
-        <div class="message" data-panel="pico">
-          <h2>Pico vergleicht die Wahlbeteiligung.</h2>
-          <p>Sammle zwei Wahlen und vergleiche in der Sammlung, wie viele Menschen gewählt haben.</p>
-        </div>
-        <div class="message" data-panel="lotte">
-          <h2>Lotte liest mit.</h2>
-          <p>Wähle eine Wahl aus. Lotte erklärt dir die Grafik in drei Schritten.</p>
-        </div>
-        <div class="message" data-panel="juno">
-          <h2>Mit Juno auf Spurensuche.</h2>
-          <p>Wähle eine Wahl aus. Juno findet weitere Wahlen mit einer Gemeinsamkeit.</p>
-        </div>
-        <div class="message" data-panel="fritz">
-          <h2>Fritz zeigt die Quellen.</h2>
-          <p>Wähle eine Wahl aus. Fritz zeigt dir, von wann die Zahlen stammen und wer sie veröffentlicht hat.</p>
-        </div>
-        <div class="message" data-panel="kalle">
-          <h2>Kalle hält deine Wahlen fest.</h2>
-          <p>Sammle Wahlen auf ihren Ergebnisseiten. Hier findest du sie wieder.</p>
-        </div>
-      </>
-    )}
-    <div class="actions">
-      {election && (
+<election-companion
+  data-current={current}
+  data-title={election && `${election.state.name} ${election.year}`}
+  data-catalog={JSON.stringify(catalog)}
+  hidden
+>
+  <section class="shelf" aria-label="Wahlen vergleichen">
+    <div class="message">
+      {election && eligible && residents ? (
         <>
-          <button type="button" data-add>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 4h12v17l-6-4-6 4Z" />
-              <path d="m4 12 5 5L20 6" />
-              <path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14m-8 4v6m4-6v6" />
-            </svg>
-            <span>Wahl sammeln</span>
-            <span data-specific>{election.state.name} {election.year} sammeln</span>
-          </button>
-          <button type="button" class="replay" data-replay hidden aria-label="Fang wiederholen" title="Fang wiederholen">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
-          </button>
+          <h2>{count.format(election.turnout.voters)} Menschen haben gewählt.</h2>
+          <div class="shares">
+            <p><strong>{eligible.text}</strong> der Wahlberechtigten
+              <span class="meter" aria-hidden="true"><span style={{ width: eligible.width }}></span></span>
+            </p>
+            <p><strong>{residents.text}</strong> aller Einwohner:innen
+              <span class="meter" aria-hidden="true"><span style={{ width: residents.width }}></span></span>
+            </p>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2>Wahlen vergleichen</h2>
+          <p>Wie viele Menschen haben gewählt? Wie viele durften wählen, blieben der Wahl aber fern?</p>
         </>
       )}
-      {election && <span class="compare-hint">Pico vergleicht gesammelte Wahlen.</span>}
     </div>
-    <button type="button" class="collection" data-open aria-haspopup="dialog" aria-controls="collection-dialog">
-      <span class="artwork" aria-hidden="true"></span>
+    {election && (
+      <div class="actions">
+        <button type="button" class="action" data-add>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Zum Vergleich
+        </button>
+        <a class="action" href="/vergleich/" data-continue hidden>Zweite Wahl wählen</a>
+        <button type="button" data-replay hidden aria-label="Fang wiederholen" title="Fang wiederholen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+        </button>
+      </div>
+    )}
+    <a class="collection" data-open href="/vergleich/">
+      <Pico />
       <span class="ledge">
-        Sammlung <span data-count>0</span>
+        Vergleich <span data-count>0</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </span>
-    </button>
+    </a>
   </section>
-  <p class="storage-warning" data-warning hidden></p>
+  <p class="storage-warning" data-warning hidden>Änderungen bleiben nur bis zum Neuladen erhalten.</p>
   <div class="flight" data-flight aria-hidden="true" inert hidden>
     <span></span>
     <div></div>
   </div>
   <p class="sr-only" role="status" data-announcement></p>
-  <dialog closedby="any" id="collection-dialog" aria-labelledby="collection-title">
-    <div class="dialog-heading">
-      <h2 id="collection-title" tabindex="-1">Deine Wahlsammlung</h2>
-      <button type="button" data-close aria-label="Sammlung schließen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg>
-      </button>
-    </div>
-    <p data-empty>Noch keine Wahl gesammelt. Öffne eine Wahl und nutze die Schaltfläche zum Sammeln.</p>
-    <p data-compare hidden>Die erste Zahl zeigt die Wahlbeteiligung unter den Wahlberechtigten. Die zweite bezieht sich auf alle Einwohner:innen. Jede Person zählt einmal.</p>
-    <ul data-list></ul>
-    <template>
-      <li>
-        <a></a>
-        <button type="button" data-remove>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14m-8 4v6m4-6v6"/></svg>
-        </button>
-        <div class="comparison">
-          <p data-meta></p>
-          <div class="shares">
-            <p data-eligible><strong></strong> <span></span><span class="meter" aria-hidden="true"><span></span></span></p>
-            <p data-residents><strong></strong> <span></span><span class="meter" aria-hidden="true"><span></span></span></p>
-          </div>
-        </div>
-      </li>
-    </template>
-    <p class="storage" data-storage></p>
-    <p class="sr-only" role="status" data-announcement></p>
-  </dialog>
 </election-companion>
 
 <script>

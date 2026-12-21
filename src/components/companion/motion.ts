@@ -1,10 +1,34 @@
-import { profiles, type Turn } from "./profiles";
-import type { Dog } from "./preference";
+type Turn = [offset: number, degrees: number];
+type Pose = [offset: number, x: number, y: number, angle: number, height?: number, easing?: string];
 
+const lift = "cubic-bezier(.25,.55,.55,1)";
+const fall = "cubic-bezier(.45,0,.75,.45)";
+
+// Poses move the dog around a point on the ground at y=157. Turns rotate
+// each joint around the pivot in the corresponding SVG data attribute.
+const poses: Pose[] = [
+  [0, 0, 0, 0, 1, lift], [.095, -5, -12, -3, 1, fall], [.18, -9, 0, 0, .85],
+  [.24, -10, 0, 0, .8, lift], [.43, -30, -32, 4, 1.02, fall],
+  [.56, -16, 0, 0, .95], [.59, -14, 0, 0, .78, lift], [.67, -10, -5, 0, 1, fall],
+  [.75, -9, 0, 0, .9], [.88, -2, 0, 0, 1.02], [1, 0, 0, 0]
+];
+const turns: Record<string, Turn[]> = {
+  head: [[0, 0], [.13, 9], [.24, -7], [.43, 16], [.55, 3], [.72, -19], [.87, 8], [1, 0]],
+  ear: [[0, 0], [.1, -12], [.21, 6], [.42, -36], [.57, 14], [.66, -8], [.8, 8], [1, 0]],
+  jaw: [[0, 0], [.34, 0], [.4, -26], [.44, 1], [.68, 0], [.77, -10], [1, 0]],
+  paw: [[0, 0], [.09, 17], [.18, 0], [.32, -6], [.43, 52], [.56, 0], [.67, 9], [.73, 0], [1, 0]],
+  fore: [[0, 0], [.26, 0], [.43, 22], [.54, 0], [1, 0]],
+  back: [[0, 0], [.11, -16], [.19, 0], [.26, 0], [.43, -31], [.55, 0], [1, 0]],
+  hind: [[0, 0], [.24, 0], [.39, -13], [.55, 0], [1, 0]],
+  tail: [[0, 0], [.1, 15], [.22, -9], [.43, 13], [.61, -9], [.79, 10], [.9, -6], [1, 0]],
+  store: [[0, 0], [.75, 0], [.82, 5], [.9, -3], [1, 0]],
+};
+
+const duration = 1720;
 const catchAt = .43;
 const release = .69;
 const filed = .82;
-export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 function rotate(art: SVGSVGElement, part: string, track: Turn[], ms: number) {
   const group = art.querySelector<SVGGElement>(`[data-${part}]`)!;
@@ -13,16 +37,13 @@ function rotate(art: SVGSVGElement, part: string, track: Turn[], ms: number) {
   return group.animate(track.map(([offset, angle]) => ({ offset, transform: `rotate(${angle}deg)` })), ms);
 }
 
-// The footer portrait and full-size companion share the same small gesture.
-export function greet(art: SVGSVGElement, dog: Dog): Animation[] {
-  if (reducedMotion.matches || document.hidden || !art.animate) return [];
-  const { nod, tilt, paw, wave } = profiles[dog].greeting;
+function greet(art: SVGSVGElement): Animation[] {
   const eyes = art.querySelector<SVGGElement>("[data-eyes]")!;
   eyes.style.transformOrigin = `0 ${eyes.dataset.eyes}px`;
   return [
-    rotate(art, "head", [[0, 0], [.28, nod], [.68, tilt], [1, 0]], 920),
+    rotate(art, "head", [[0, 0], [.28, -8], [.68, 13], [1, 0]], 920),
     rotate(art, "ear", [[0, 0], [.32, -13], [.55, 6], [1, 0]], 960),
-    rotate(art, "paw", [[0, 0], [.35, paw], [.62, wave], [1, 0]], 870),
+    rotate(art, "paw", [[0, 0], [.35, 36], [.62, 51], [1, 0]], 870),
     rotate(art, "tail", [[0, 0], [.22, -14], [.42, 9], [.65, -12], [.82, 5], [1, 0]], 980),
     eyes.animate(
       [{ transform: "scaleY(1)" }, { transform: "scaleY(.08)" }, { transform: "scaleY(1)" }],
@@ -41,11 +62,10 @@ function center(element: Element) {
 function spaceBesideDog(root: HTMLElement, art: DOMRect) {
   const range = document.createRange();
   let edge = root.getBoundingClientRect().left;
-  for (const item of root.querySelectorAll(".message :is(h2, p, dt, dd, summary, button), .actions > *")) {
-    if (item.closest('[aria-hidden="true"]') || item.closest("details:not([open]) > :not(summary)")) continue;
+  for (const item of root.querySelectorAll(".message :is(h2, p), .actions > *")) {
     range.selectNodeContents(item);
     if (!item.getClientRects().length) continue;
-    const rect = item.matches("h2, p, dt, dd") ? range.getBoundingClientRect() : item.getBoundingClientRect();
+    const rect = item.matches("h2, p") ? range.getBoundingClientRect() : item.getBoundingClientRect();
     if (rect.bottom > art.top) edge = Math.max(edge, rect.right);
   }
   return Math.max(0, art.left - edge - 12);
@@ -55,15 +75,12 @@ export class DogMotion {
   private root: HTMLElement;
   private art: SVGSVGElement;
   private flight: HTMLElement;
-  private dog: Dog;
   private animations: Animation[] = [];
   private frame = 0;
   private count = 0;
   private carrying = false;
-  private inDialog = false;
 
-  constructor(root: HTMLElement, dog: Dog, signal: AbortSignal) {
-    this.dog = dog;
+  constructor(root: HTMLElement, signal: AbortSignal) {
     this.root = root;
     this.art = root.querySelector(".artwork svg")!;
     this.flight = root.querySelector("[data-flight]")!;
@@ -72,9 +89,6 @@ export class DogMotion {
     });
     observer.observe(this.art);
     const open = root.querySelector("[data-open]")!;
-    const dialog = root.querySelector("dialog")!;
-    this.inDialog = dialog.open;
-    dialog.addEventListener("close", () => { this.inDialog = dialog.open; }, { signal });
     open.addEventListener("pointerenter", this.greet, { signal });
     open.addEventListener("focus", this.greet, { signal });
     document.addEventListener("pointerover", this.glance, { signal });
@@ -101,14 +115,8 @@ export class DogMotion {
     this.count = count;
     const visible = count - Number(this.carrying);
     this.art.querySelectorAll<SVGElement>("[data-slip]").forEach((slip, index) => {
-      slip.style.display = index < visible ? "" : "none";
+      slip.style.display = index < visible ? "inline" : "none";
     });
-  }
-
-  pauseForDialog() {
-    // Native dialogs restore focus before firing close. Skip that greeting.
-    this.inDialog = true;
-    this.stop();
   }
 
   stop = () => {
@@ -124,16 +132,16 @@ export class DogMotion {
   // A keyboard jump can scroll the dog into view before the observer fires.
   private get inView() {
     const rect = this.art.getBoundingClientRect();
-    return rect.bottom > 0 && rect.top < innerHeight;
+    return rect.width > 0 && rect.bottom > 0 && rect.top < innerHeight;
   }
 
   private get canPlay() {
-    return !this.inDialog && !document.hidden && !reducedMotion.matches && !!this.art.animate && this.inView;
+    return !document.hidden && !reducedMotion.matches && !!this.art.animate && this.inView;
   }
 
   // Notice crossing into the chart or a control, never track pointer movement.
   private glance = (event: Event) => {
-    const target = (event.target as Element).closest("header select, #election-chart, .shelf a, [data-add]");
+    const target = (event.target as Element).closest("header select, #election-chart, [data-add]");
     if (!target || !this.flight.hidden || !this.canPlay) return;
     if (event instanceof MouseEvent && event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
     if (this.animations.some((animation) => animation.playState === "running")) return;
@@ -145,7 +153,7 @@ export class DogMotion {
   private greet = () => {
     if (!this.canPlay || !this.flight.hidden) return;
     this.stop();
-    this.animations = greet(this.art, this.dog);
+    this.animations = greet(this.art);
   };
 
   catchCard(title: string, replay = false) {
@@ -169,15 +177,14 @@ export class DogMotion {
     this.flight.hidden = false;
 
     const dog = this.art.querySelector<SVGGElement>("[data-pup]")!;
-    const { poses, turns, pivot, duration } = profiles[this.dog];
-    dog.style.transformOrigin = `${pivot}px 157px`;
+    dog.style.transformOrigin = "164px 157px";
     const master = dog.animate(poses.map(([offset, x, y, angle, height = 1, easing = "linear"]) => ({
       offset, easing, transform: `translate(${x}px, ${y}px) rotate(${angle}deg) scaleY(${height})`,
     })), duration);
     this.animations.push(master);
     for (const [part, track] of Object.entries(turns)) this.animations.push(rotate(this.art, part, track, duration));
-    const beads = this.art.querySelector("[data-beads]");
-    if (beads) this.animations.push(beads.animate([
+    const beads = this.art.querySelector("[data-beads]")!;
+    this.animations.push(beads.animate([
       { offset: 0, transform: "translateX(0)" },
       { offset: .77, transform: "translateX(0)" },
       { offset: .85, transform: "translateX(13px)" },

@@ -1,8 +1,10 @@
 export const storageKey = "who-voted:collection:v1";
 
-// Keep the fallback through Astro client navigations even if storage is blocked.
-let ids: string[] = [];
-let temporary = false;
+export type Edit =
+  | { type: "add"; id: string }
+  | { type: "remove"; id: string }
+  | { type: "replace"; id: string; replacement: string }
+  | { type: "merge"; ids: string[] };
 
 // A newer tab may have saved an election outside this build's catalog.
 // Retain well-formed IDs on write, but only display entries we know.
@@ -15,6 +17,26 @@ export function parseCollection(raw: string | null): string[] {
   ))];
 }
 
+export function editSelection(ids: string[], edit: Edit, allowed: ReadonlySet<string>) {
+  if (edit.type === "merge") {
+    return [...new Set([...ids, ...edit.ids.filter((id) => allowed.has(id))])];
+  }
+  if (!allowed.has(edit.id)) return ids;
+  switch (edit.type) {
+    case "add":
+      return ids.includes(edit.id) ? ids : [...ids, edit.id];
+    case "remove":
+      return ids.filter((id) => id !== edit.id);
+    case "replace":
+      if (!allowed.has(edit.replacement) || ids.includes(edit.replacement)) return ids;
+      return ids.map((id) => id === edit.id ? edit.replacement : id);
+  }
+}
+
+// Keep a fallback through Astro client navigations if storage is blocked.
+let saved: string[] = [];
+let temporary = false;
+
 function storedIds() {
   if (!temporary) {
     let raw: string | null;
@@ -22,38 +44,37 @@ function storedIds() {
       raw = localStorage.getItem(storageKey);
     } catch {
       temporary = true;
-      return ids;
+      return saved;
     }
     try {
-      ids = parseCollection(raw);
+      saved = parseCollection(raw);
     } catch {
-      // The next successful save replaces malformed data.
-      ids = [];
+      saved = [];
     }
   }
-  return ids;
+  return saved;
 }
 
 export function readCollection(allowed: ReadonlySet<string>) {
   return { ids: storedIds().filter((id) => allowed.has(id)), temporary };
 }
 
-export async function changeCollection(id: string, add: boolean, allowed: ReadonlySet<string>) {
-  if (!allowed.has(id)) return false;
+export async function changeCollection(edit: Edit, allowed: ReadonlySet<string>) {
   function update() {
     const current = storedIds();
-    if (add === current.includes(id)) return false;
-    ids = add ? [...current, id] : current.filter((entry) => entry !== id);
+    const next = editSelection(current, edit, allowed);
+    if (next.length === current.length && next.every((id, i) => id === current[i])) return false;
+    saved = next;
     if (!temporary) {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(ids));
+        localStorage.setItem(storageKey, JSON.stringify(saved));
       } catch {
         temporary = true;
       }
     }
     return true;
   }
-  // Serialize read-modify-write across tabs and re-read storage instead of applying stale events.
+  // Serialize the entire edit, including replacing an election in place.
   try {
     if (navigator.locks) return await navigator.locks.request(storageKey, update);
   } catch {
