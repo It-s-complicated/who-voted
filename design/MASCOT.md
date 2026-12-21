@@ -2,9 +2,10 @@
 
 Fritz helps readers check whether the population figures refer to election
 day. The shelf reports the gap in calendar days, including snapshots taken
-after the election. Its disclosure gives the result status, dates,
-publishers, formats, primary links and the existing population note. The page
-footer still lists all supporting sources.
+after the election. Its disclosure gives the result status, publishers,
+source links, file formats, table locations where available and dates of
+retrieval. It distinguishes the figures we downloaded from a publisher's live
+file. The page footer still lists all supporting sources.
 
 ## Character and interaction
 

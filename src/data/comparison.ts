@@ -24,10 +24,14 @@ export function sourceGuide(data: ElectionData) {
   const source = (id: string, label: string, date: string) => {
     const item = data.sources.find((entry) => entry.id === id);
     if (!item) throw new Error(`Missing source ${id} for ${data.id}`);
+    // The publisher's filename can differ from our local copy (e.g. NRW 2022).
+    const extension = new URL(item.url).pathname.match(/[.]([a-z0-9]+)$/i)?.[1] ?? item.file.split(".").at(-1)!;
+    const retrieved = typeof item.retrievedAt === "string" ? item.retrievedAt : undefined;
     return {
       id, label, date, dateText: fullDate.format(new Date(date)),
-      href: item.url, publisher: item.publisher,
-      format: item.file.split(".").at(-1)!.toUpperCase(),
+      href: item.url, publisher: item.publisher, format: extension.toUpperCase(),
+      location: item.location,
+      retrieval: retrieved ? { date: retrieved, text: fullDate.format(new Date(retrieved)) } : undefined,
     };
   };
   return {

@@ -58,6 +58,19 @@ assert.equal(referenceGap("2024-03-31", "2024-03-30"), "1 Tag vor dem Wahltag");
 for (const path of globSync("public/data/*/*.json")) {
   const data = JSON.parse(readFileSync(path, "utf8"));
   const [results, population] = sourceGuide(data).sources;
+  for (const source of [results, population]) {
+    const original = data.sources.find((entry) => entry.id === source.id);
+    assert.equal(source.location, original.location);
+    assert.equal(source.retrieval?.date, original.retrievedAt);
+    assert.equal(source.retrieval?.text, new Date(original.retrievedAt).toLocaleDateString("de-DE", {
+      dateStyle: "long", timeZone: "UTC",
+    }));
+  }
+  if (data.state.slug === "nordrhein-westfalen" && data.year === 2022) assert.equal(results.format, "TXT");
+  if (data.state.slug === "berlin" && data.year === 2026) {
+    assert.equal(results.retrieval.text, "21. September 2026");
+    assert.equal(population.format, "ZIP");
+  }
   assert.equal(results.date, data.electionDate);
   assert.equal(population.date, data.population.referenceDate);
   assert.equal(population.label, data.population.basis);
@@ -66,4 +79,4 @@ for (const path of globSync("public/data/*/*.json")) {
   assert.equal(results.href, data.sources.find((entry) => entry.id === "results").url);
   assert.equal(population.href, data.sources.find((entry) => entry.id === data.population.sourceId).url);
 }
-console.log("Verified population timing, primary links and status for every election.");
+console.log("Verified reference dates, retrieval times, source details and status for every election.");

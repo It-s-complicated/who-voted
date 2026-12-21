@@ -19,7 +19,7 @@ const guide = election && sourceGuide(election);
 ---
 
 <election-companion data-current={current} data-catalog={JSON.stringify(catalog)} hidden>
-  <section class="shelf" aria-label="Wahlen sammeln">
+  <section class="shelf" aria-label={election ? "Quellen prüfen und Wahlen sammeln" : "Wahlen sammeln"}>
     <div class="message">
       {election && guide ? (
         <>
@@ -28,17 +28,23 @@ const guide = election && sourceGuide(election);
           <details>
             <summary>Originalquellen ansehen</summary>
             <dl>
-              {guide.sources.map(({ id, label, date, dateText, href, publisher, format }) => (
+              {guide.sources.map(({ id, label, date, dateText, href, publisher, format, location, retrieval }) => (
                 <div>
                   <dt>
                     {id === "results" ? "Wahltag" : "Bevölkerung"} · <time datetime={date}>{dateText}</time>
                   </dt>
                   <dd>{label}</dd>
                   <dd><a href={href} data-source={id}>{publisher} ({format})</a></dd>
+                  {location && <dd class="source-detail">{location}</dd>}
+                  {retrieval && (
+                    <dd class="source-detail">
+                      Für die Grafik abgerufen am <time datetime={retrieval.date}>{retrieval.text}</time>
+                    </dd>
+                  )}
                 </div>
               ))}
             </dl>
-            <p>{election.population.note}</p>
+            <p>{election.population.note} Die verlinkten Dateien können sich seit dem Abruf geändert haben.</p>
           </details>
         </>
       ) : (
