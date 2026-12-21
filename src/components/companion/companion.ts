@@ -30,6 +30,7 @@ class ElectionCompanion extends HTMLElement {
     }, { signal });
     window.addEventListener("pageshow", this.refresh, { signal });
     document.addEventListener("collection-change", this.refresh, { signal });
+    this.querySelector("details")?.addEventListener("toggle", this.motion.stop, { signal });
   }
 
   disconnectedCallback() {
