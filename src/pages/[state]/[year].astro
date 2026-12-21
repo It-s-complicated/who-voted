@@ -4,6 +4,8 @@ import { Font } from "astro:assets";
 import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import ElectionChart from "../../components/ElectionChart.astro";
+import CompanionFooter from "../../components/companion/CompanionFooter.astro";
+import ElectionCompanion from "../../components/companion/ElectionCompanion.astro";
 import type { DiagramNode, DiagramLink } from "../../data/chart";
 import { renderCard } from "astro-cards/runtime";
 import { getCollection } from "astro:content";
@@ -427,6 +429,8 @@ const tableRows = [
         </label>
       </header>
 
+      <ElectionCompanion election={data} />
+
       <section class="status" aria-label="Datenstatus">
         <strong>{resultStatusLabels[data.resultStatus]}</strong>
         <span>Bevölkerungsstand: {populationDate}</span>
@@ -550,6 +554,7 @@ const tableRows = [
               : `${noValidLabel}: ${format.format(data.secondVotes.invalid ?? 0)} ungültig und ${format.format(data.secondVotes.noSecondVote ?? 0)} nicht abgegeben.`
           }
         </p>
+        <CompanionFooter />
       </footer>
     </main>
     <script>

@@ -1,0 +1,103 @@
+---
+import type { ElectionData } from "../../data/election";
+import { readingGuide, relatedElections, sourceGuide, turnoutStats } from "../../data/comparison";
+
+interface Props {
+  election: ElectionData;
+  entries: { id: string; data: ElectionData }[];
+}
+
+const { election, entries } = Astro.props;
+const stats = turnoutStats(election);
+const steps = readingGuide(election);
+const trails = relatedElections(election, entries);
+const guide = sourceGuide(election);
+---
+
+<div class="message" data-panel="pico">
+  <h2>{stats.voters} Menschen haben gewählt.</h2>
+  <div class="shares">
+    <p><strong>{stats.eligible.share}</strong> der Wahlberechtigten
+      <span class="meter" aria-hidden="true"><span style={{ width: stats.eligible.width }}></span></span>
+    </p>
+    <p><strong>{stats.residents.share}</strong> aller Einwohner:innen
+      <span class="meter" aria-hidden="true"><span style={{ width: stats.residents.width }}></span></span>
+    </p>
+  </div>
+</div>
+
+<div class="message" data-panel="lotte">
+  <div class="guide">
+    {steps.map(({ question, answer }, index) => (
+      <div data-step aria-hidden={index !== 0}>
+        <span class="sr-only">Schritt {index + 1} von {steps.length}</span>
+        <h2>{question}</h2>
+        <p>{answer}</p>
+      </div>
+    ))}
+  </div>
+  <div class="pages" role="group" aria-label="Lottes Lesehilfe">
+    <button type="button" aria-label="Voriger Schritt" data-prev>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    </button>
+    <span data-page aria-hidden="true">1 / {steps.length}</span>
+    <button type="button" aria-label="Nächster Schritt" data-next>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="message" data-panel="juno">
+  <div class="trail-list">
+    {trails.map(({ id, title, reason }, index) => (
+      <div data-trail aria-hidden={index !== 0}>
+        <h2>Weiter zu <a href={`/${id}/`}>{title}</a></h2>
+        <p>{reason}</p>
+      </div>
+    ))}
+    {!trails.length && <h2>Weitere Wahlen <a href="/">im Überblick</a></h2>}
+  </div>
+  {trails.length > 1 && (
+    <button type="button" class="next-trail" data-trail-next>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <ellipse cx="4" cy="10" rx="1.7" ry="2.5" transform="rotate(-20 4 10)"/>
+        <ellipse cx="9" cy="6" rx="1.7" ry="2.6"/>
+        <ellipse cx="15" cy="6" rx="1.7" ry="2.6"/>
+        <ellipse cx="20" cy="10" rx="1.7" ry="2.5" transform="rotate(20 20 10)"/>
+        <path d="M5 18c0-2 4-7 7-7s7 5 7 7c0 5-4 2-7 2s-7 3-7-2Z"/>
+      </svg>
+      Andere Spur
+    </button>
+  )}
+</div>
+
+<div class="message" data-panel="fritz">
+  <h2>Woher kommen die Zahlen?</h2>
+  <p>Der Stichtag für die Bevölkerung liegt <strong>{guide.gap}</strong>.</p>
+  <details>
+    <summary>Originalquellen ansehen</summary>
+    <dl>
+      {guide.sources.map(({ id, label, date, dateText, href, publisher, format, location, retrieval }) => (
+        <div>
+          <dt>
+            {id === "results" ? "Wahltag" : "Bevölkerung"} · <time datetime={date}>{dateText}</time>
+          </dt>
+          <dd>{label}</dd>
+          <dd><a href={href} data-source={id}>{publisher} ({format})</a></dd>
+          {location && <dd class="source-detail">{location}</dd>}
+          {retrieval && (
+            <dd class="source-detail">
+              Für die Grafik abgerufen am <time datetime={retrieval.date}>{retrieval.text}</time>
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+    <p>{election.population.note} Die verlinkten Dateien können sich seit dem Abruf geändert haben.</p>
+  </details>
+</div>
+
+<div class="message" data-panel="kalle">
+  <h2>Eine Wahl kommt selten allein.</h2>
+  <p data-recent>Mit Kalle findest du deine Wahlen später wieder.</p>
+</div>

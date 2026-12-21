@@ -56,3 +56,15 @@ Politically neutral: explain the data without endorsing parties or telling peopl
 - Present election data with political neutrality.
 - Make every figure traceable to its official source.
 - Keep denominators, dates, and estimates explicit so comparisons remain honest.
+
+## Optional election companion
+
+Pico introduces the difference between turnout among eligible voters and
+voters as a share of all residents. The footer lets readers select another
+guide or hide the companion. Each guide has a distinct task, and the same
+collection compares saved elections across every choice.
+
+Keep the chart, methodology, source links and exports usable without a dog
+or browser storage. Save the choice and collection locally. The
+[companion notes](design/MASCOT.md) describe all five guides and the
+reduced-motion behavior.
