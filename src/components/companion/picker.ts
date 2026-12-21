@@ -11,6 +11,7 @@ export function setupPicker(footer: HTMLElement, select: Select, signal: AbortSi
   const status = footer.querySelector("[data-selection-status]")!;
   const note = footer.querySelector("[data-preference-note]")!;
   const storedNote = note.textContent;
+  const fragment = `#${footer.id}`;
   let current: Choice | undefined;
   let introduction: Animation[] = [];
   const stop = () => {
@@ -24,8 +25,17 @@ export function setupPicker(footer: HTMLElement, select: Select, signal: AbortSi
   function expand(open: boolean) {
     options.hidden = !open;
     button.setAttribute("aria-expanded", String(open));
-    if (open) footer.scrollIntoView({ block: "nearest" });
-    else stop();
+    if (open) {
+      footer.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    stop();
+    // Let the same link reopen the picker without adding a history entry.
+    if (location.hash === fragment) {
+      const url = new URL(location.href);
+      url.hash = "";
+      history.replaceState(history.state, "", url);
+    }
   }
 
   function apply({ choice, temporary }: ReturnType<typeof readPreference>, announce = false) {
@@ -92,7 +102,7 @@ export function setupPicker(footer: HTMLElement, select: Select, signal: AbortSi
 
   // Astro connects the replacement elements before updating location.
   const openFromLink = () => {
-    if (location.hash === `#${footer.id}`) expand(true);
+    if (location.hash === fragment) expand(true);
   };
   document.addEventListener("astro:page-load", openFromLink, { signal });
   window.addEventListener("hashchange", openFromLink, { signal });
