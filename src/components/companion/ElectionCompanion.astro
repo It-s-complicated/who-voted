@@ -33,14 +33,14 @@ const residents = share(election.turnout.voters, election.population.residents);
     <div class="actions">
       <button type="button" class="action" data-add>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        Zum Vergleich
+        <span data-save-label>Zum Vergleich</span>
       </button>
       <a class="action" href="#vergleich" data-continue hidden>Zweite Wahl wählen</a>
     </div>
     <a class="collection" data-open href="#vergleich">
       <Pico />
       <span class="ledge">
-        Vergleich <span data-count>0</span>
+        <span data-collection-label>Vergleich</span> <span data-count>0</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </span>
     </a>

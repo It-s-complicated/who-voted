@@ -30,9 +30,12 @@ the choice and Escape cancels it.
 clipboard is unavailable, the page selects the link for manual copying.
 Try `/berlin/2023/?w=berlin/2023,niedersachsen/2022&basis=wahlberechtigte#vergleich`.
 
-The `w` parameter opens a separate selection. **Zur Auswahl hinzufügen**
-appends missing elections to the reader's saved choices. **Eigene Auswahl**
-shows the current election alongside those choices. Old `/vergleich/` links
+The `w` parameter opens a separate selection. Pico's counter and slips
+always reflect the reader's own saves. **Diese Wahl merken** saves only
+the current election. **Zur Auswahl hinzufügen** appends missing elections
+from the shared link. **Eigene Auswahl** shows the current election
+alongside the reader's saved choices. Using the current election as a
+reference does not automatically save it. Old `/vergleich/` links
 forward to the first available election. The home page and state listings
 show **Wahlen vergleichen** with the saved count when a selection exists.
 
@@ -66,7 +69,8 @@ Run `pnpm test`, then `pnpm preview`. Check the following on desktop and a phone
    eligible voters. Switch to residents and confirm that Niedersachsen
    leads by 3.7 points.
 3. Edit the shared rows, copy a link and reopen it in a second tab. Check
-   that the saved selection changes only after an explicit import.
+   that Pico's counter is unchanged. Save the current election and then
+   import the remaining rows. Each election should appear only once.
 4. Switch off **Wahlvergleich mit Pico** in an election footer. Check that
    the original diagram remains and the saved shortcut disappears from
    the home page. Re-enable it and confirm that the saved rows return.

@@ -65,7 +65,9 @@ export function drawFlow(root: HTMLElement, item: Entry, basis: Basis) {
 export function comparisonSvg(root: HTMLElement) {
   const rows = root.querySelectorAll<HTMLElement>("[data-rows] .row");
   const svg = document.createElementNS(svgNS, "svg");
-  const rowHeight = 218;
+  const basis = root.querySelector<HTMLInputElement>("input[name=basis]:checked")!;
+  const showPopulation = basis.value === "residents";
+  const rowHeight = showPopulation ? 218 : 196;
   svg.setAttribute("viewBox", `0 0 1064 ${92 + rows.length * rowHeight}`);
   svg.dataset.filename = root.dataset.current!.replace("/", "-");
 
@@ -81,8 +83,7 @@ export function comparisonSvg(root: HTMLElement) {
     return node;
   }
 
-  const basis = root.querySelector("input:checked")!.closest("label")!.textContent!.trim();
-  label(32, 45, `Wahlvergleich · ${basis}`, 25, 700);
+  label(32, 45, `Wahlvergleich · ${basis.closest("label")!.textContent!.trim()}`, 25, 700);
   const sources = root.querySelectorAll("[data-sources] [data-population-source]");
   rows.forEach((row, i) => {
     const top = 92 + i * rowHeight;
@@ -102,7 +103,7 @@ export function comparisonSvg(root: HTMLElement) {
       label(center, top + 125, part.textContent!, 19, 700, index === 0 ? "#fff" : "#1c1b1a").setAttribute("text-anchor", "middle");
     });
     label(32, top + 164, row.querySelector("[data-caption]")!.textContent!);
-    label(32, top + 185, sources[i].textContent!, 14, 400, "#55524d");
+    if (showPopulation) label(32, top + 185, sources[i].textContent!, 14, 400, "#55524d");
   });
   return svg;
 }

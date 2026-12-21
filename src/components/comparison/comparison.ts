@@ -58,6 +58,7 @@ class ElectionComparison extends HTMLElement {
     const allowed = new Set(entries.keys());
     const current = entries.get(this.dataset.current!)!;
     const figure = this.closest("figure")!;
+    const singleView = figure.querySelectorAll<HTMLElement>(".diagram-scroll, figcaption");
     const shelf = document.querySelector<HTMLElement>("election-companion")!;
     const get = <T extends HTMLElement = HTMLElement>(selector: string) => this.querySelector<T>(selector)!;
     const rows = get("[data-rows]");
@@ -76,20 +77,23 @@ class ElectionComparison extends HTMLElement {
     const disabled = figure.querySelector<HTMLElement>("[data-comparison-disabled]")!;
     let state = readComparison(new URL(location.href), allowed);
     let open = state.shared || location.hash === "#vergleich";
+    let addedCurrent = false;
 
     function syncSaved() {
       const { ids, temporary } = readCollection(allowed);
       if (state.shared) {
-        merge.hidden = state.ids.every((id) => ids.includes(id));
-        const note = merge.hidden ? "Geteilter Vergleich · Alle gezeigten Wahlen sind in deiner Auswahl."
+        const savedCount = state.ids.filter((id) => ids.includes(id)).length;
+        merge.hidden = savedCount === state.ids.length;
+        const note = savedCount
+          ? `Geteilter Vergleich · ${savedCount} von ${state.ids.length} in deiner Auswahl.`
           : "Geteilter Vergleich · Deine Auswahl bleibt unverändert.";
         if (sharedNote.textContent !== note) sharedNote.textContent = note;
       } else {
         state.ids = ids;
       }
-      const selected = state.shared || ids.includes(current.id);
-      updateCompanion(selected, state.shared ? state.ids.length : ids.length, temporary);
-      return !state.shared && selected;
+      const saved = ids.includes(current.id);
+      updateCompanion(saved, ids.length, temporary, state.shared);
+      return !state.shared && saved;
     }
 
     const render = () => {
@@ -97,10 +101,13 @@ class ElectionComparison extends HTMLElement {
       const saved = syncSaved();
       const enabled = !document.documentElement.hasAttribute("data-comparison-off");
       this.hidden = !enabled || !open;
-      disabled.hidden = enabled || !state.shared;
+      disabled.hidden = enabled || !open;
       const ids = chartSelection(current.id, state.ids);
       const comparing = !this.hidden && ids.length > 1;
       figure.toggleAttribute("data-comparing", comparing);
+      // History navigation can restore this figure before its stylesheet.
+      // Keep exactly one chart exposed, including during that first frame.
+      for (const element of singleView) element.hidden = comparing;
       if (this.hidden) return;
       const { basis } = state;
       const items = ids.map((id) => entries.get(id)!);
@@ -108,7 +115,12 @@ class ElectionComparison extends HTMLElement {
       feedback.textContent = "";
       get(".copy-fallback").hidden = true;
       get("[data-shared]").hidden = !state.shared;
-      get("[data-missing]").hidden = !state.missing;
+      const notice = get("[data-missing]");
+      notice.hidden = !state.missing && !addedCurrent;
+      notice.textContent = [
+        state.missing && "Einige Wahlen aus diesem Link sind nicht verfügbar.",
+        addedCurrent && `Die aktuelle Wahl ${title(current)} wurde für diesen Vergleich ergänzt.`,
+      ].filter(Boolean).join(" ");
       get("[data-chart]").hidden = get(".basis").hidden = !comparing;
       get("[data-unsave]").hidden = comparing || !saved;
       get<HTMLInputElement>(`[value="${basis}"]`).checked = true;
@@ -142,6 +154,7 @@ class ElectionComparison extends HTMLElement {
       const url = open ? comparisonPath(current.id, state.shared ? state.ids : null, state.basis) : location.pathname;
       history.replaceState(history.state, "", url);
       state.missing = false;
+      addedCurrent = false;
     }
 
     function focusChart() {
@@ -158,13 +171,21 @@ class ElectionComparison extends HTMLElement {
       focusChart();
     }
 
+    function openSaved() {
+      state.shared = false;
+      open = true;
+      updateUrl();
+      render();
+      focusChart();
+    }
+
     async function edit(change: Edit, focusRow = -1) {
       if (state.shared) {
         state.ids = editSelection(state.ids, change, allowed);
         updateUrl();
       } else {
-        // Choosing a second election from an unsaved page saves the pair together.
-        await changeCollection(change.type === "add" ? { type: "merge", ids: [current.id, change.id] } : change, allowed);
+        // The current election can be a reference without being saved.
+        await changeCollection(change, allowed);
       }
       if (signal.aborted) return;
       if (change.type === "remove" && change.id === current.id) return close();
@@ -184,12 +205,7 @@ class ElectionComparison extends HTMLElement {
       updateUrl();
       render();
       return saved;
-    }, () => {
-      open = true;
-      updateUrl();
-      render();
-      focusChart();
-    });
+    }, openSaved);
     get("[data-close]").addEventListener("click", close, { signal });
     get("[data-unsave]").addEventListener("click", () => void edit({ type: "remove", id: current.id }), { signal });
     this.addEventListener("change", (event) => {
@@ -224,12 +240,7 @@ class ElectionComparison extends HTMLElement {
       syncSaved();
       own.focus({ preventScroll: true });
     }, { signal });
-    own.addEventListener("click", () => {
-      state.shared = false;
-      updateUrl();
-      render();
-      focusChart();
-    }, { signal });
+    own.addEventListener("click", openSaved, { signal });
 
     const shareUrl = () => new URL(comparisonPath(current.id,
       chartSelection(current.id, state.ids), state.basis), location.origin).href;
@@ -264,6 +275,7 @@ class ElectionComparison extends HTMLElement {
     // Astro replaces the body before updating location during navigation.
     const fromLocation = () => {
       state = readComparison(new URL(location.href), allowed);
+      addedCurrent = state.shared && !state.ids.includes(current.id);
       if (state.shared) state.ids = chartSelection(current.id, state.ids);
       open = state.shared || location.hash === "#vergleich";
       render();

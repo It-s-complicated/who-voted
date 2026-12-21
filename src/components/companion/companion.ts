@@ -28,16 +28,20 @@ export function bindCompanion(
   }
   document.addEventListener("comparison-visibility", motion.stop, { signal });
 
-  return (selected: boolean, count: number, temporary: boolean) => {
+  return (selected: boolean, count: number, temporary: boolean, shared: boolean) => {
     root.hidden = false;
+    const label = shared ? "Auswahl" : "Vergleich";
+    root.querySelector("[data-collection-label]")!.textContent = label;
     root.querySelector("[data-count]")!.textContent = String(count);
-    collection.setAttribute("aria-label", `Vergleich, ${count} ${count === 1 ? "Wahl" : "Wahlen"} ausgewählt`);
+    collection.setAttribute("aria-label", `${label}, ${count} ${count === 1 ? "Wahl" : "Wahlen"} gespeichert`);
+    add.querySelector("[data-save-label]")!.textContent = shared ? "Diese Wahl merken" : "Zum Vergleich";
+    collection.href = next.href = shared ? location.pathname + "#vergleich" : "#vergleich";
     root.querySelector<HTMLElement>("[data-warning]")!.hidden = !temporary;
     motion.showCount(count);
     const focused = document.activeElement;
     add.hidden = selected;
     next.hidden = !selected;
-    next.textContent = count === 1 ? "Zweite Wahl wählen" : "Vergleich ansehen";
+    next.textContent = shared ? "Eigene Auswahl" : count === 1 ? "Zweite Wahl wählen" : "Vergleich ansehen";
     if (!selected) motion.stop();
     if (selected && focused === add) next.focus({ preventScroll: true });
     if (!selected && focused === next) add.focus({ preventScroll: true });

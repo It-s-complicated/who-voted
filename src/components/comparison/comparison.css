@@ -3,8 +3,6 @@
   scroll-margin-top: 1rem;
 }
 
-/* The comparison occupies the same figure as the detailed election Sankey. */
-#vergleich[data-comparing] > :is(.diagram-scroll, figcaption) { display: none; }
 .comparison-disabled { padding: .8rem 1rem; margin: 0; color: var(--text-muted); }
 
 election-comparison {
