@@ -15,7 +15,7 @@ The `--runExternalCode` flag lets TypeScript run this mapper.
 `pnpm data:build` regenerates and validates the committed JSON datasets under
 `public/data/`. `pnpm data:download <state>/<year> …` refreshes official source
 files; without arguments it downloads every state. The data step requires Node.js
-24+, Poppler's `pdftotext`, and `unzip`; the Netlify build only runs `pnpm build`.
+26+, Poppler's `pdftotext`, and `unzip`; the Netlify build only runs `pnpm build`.
 
 Berlin uses single Zweitstimmen; Hamburg and Bremen use five votes per voter
 (Landesstimmen), Bayern two (Erst- und Zweitstimmen). Their party bands count

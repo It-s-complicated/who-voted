@@ -149,7 +149,7 @@ Use subtraction only when the source definitions support these identities. In pa
 
 ## 5. Build and review
 
-The data tools require Node.js 24+, `pdftotext`, and `unzip`. After configuring the inputs and protecting shared snapshots, run from the repository root, replacing `<state>/<year>` with the new route:
+The data tools require Node.js 26+, `pdftotext`, and `unzip`. After configuring the inputs and protecting shared snapshots, run from the repository root, replacing `<state>/<year>` with the new route:
 
 ```sh
 pnpm data:download <state>/<year>
