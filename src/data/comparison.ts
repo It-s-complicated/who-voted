@@ -13,6 +13,7 @@ export function comparisonEntry(id: string, data: ElectionData) {
     voters: data.turnout.voters,
     eligible: data.eligibility.eligible,
     residents: data.population.residents,
+    populationBasis: data.population.basis,
   };
 }
 
@@ -47,7 +48,7 @@ export function breakdown(item: Entry, basis: Basis) {
 export function comparisonSummary(items: Entry[], basis: Basis) {
   if (items.length < 2 || items.some((item) => !item[basis])) return null;
   const ratio = (item: Entry) => item.voters / item[basis];
-  const sorted = items.toSorted((a, b) => ratio(b) - ratio(a));
+  const sorted = items.slice().sort((a, b) => ratio(b) - ratio(a));
   const high = sorted[0], low = sorted[sorted.length - 1];
   const difference = 100 * (ratio(high) - ratio(low));
   const noun = basis === "residents" ? "Der Anteil der Wählenden an der Bevölkerung" : "Die Wahlbeteiligung";
@@ -57,13 +58,16 @@ export function comparisonSummary(items: Entry[], basis: Basis) {
   };
   const rounded = decimal.format(difference);
   const sameState = high.state === low.state;
-  const statement = difference < .1
-    ? { before: `${noun} unterscheidet sich um `, gap: "weniger als 0,1 Prozentpunkte", after: "." }
-    : {
-      before: `${noun} lag ${place(high)} um `,
-      gap: `${rounded} ${rounded === "1,0" ? "Prozentpunkt" : "Prozentpunkte"}`,
-      after: sameState ? ` höher als ${low.year}.` : ` höher als ${place(low)}.`,
-    };
+  const gap = difference < .1 ? "weniger als 0,1 Prozentpunkte"
+    : `${rounded} ${rounded === "1,0" ? "Prozentpunkt" : "Prozentpunkte"}`;
+  let before = `${noun} unterscheidet sich um `;
+  let after = ".";
+  if (items.length > 2) {
+    before = `${noun} war ${place(high)} am höchsten und ${place(low)} am niedrigsten. Der Abstand betrug `;
+  } else if (difference >= .1) {
+    before = `${noun} lag ${place(high)} um `;
+    after = sameState ? ` höher als ${low.year}.` : ` höher als ${place(low)}.`;
+  }
   let context = "";
   if (items.length === 2) {
     const [a, b] = items;
@@ -72,7 +76,13 @@ export function comparisonSummary(items: Entry[], basis: Basis) {
       ? `Wahlberechtigt waren ${a.year} ${eligible(a)} der Bevölkerung und ${b.year} ${eligible(b)}.`
       : `Wahlberechtigt waren ${eligible(a)} der Bevölkerung ${place(a)} und ${eligible(b)} ${place(b)}.`;
   }
-  return { ...statement, context, differentAges: items.some((item) => item.age !== high.age) };
+  // The two-election context also uses population figures in the turnout view.
+  const bases = [...new Set(items.map((item) => item.populationBasis))];
+  const populationNote = bases.length > 1 && (basis === "residents" || context)
+    ? `Die Bevölkerungszahlen haben unterschiedliche Grundlagen (${bases.map((name) =>
+      name.replace("Bevölkerungsfortschreibung auf Basis des ", "Fortschreibung nach ")).join(", ")}).`
+    : "";
+  return { before, gap, after, context, populationNote, differentAges: items.some((item) => item.age !== high.age) };
 }
 
 // Prefer a previous election in this state, then a later one, then the
@@ -81,10 +91,10 @@ export function suggestElection(current: Entry, catalog: Entry[]): Entry | undef
   const others = catalog.filter((item) => item.id !== current.id);
   const sameState = others.filter((item) => item.state === current.state);
   const distance = (item: Entry) => Math.abs(Date.parse(item.date) - Date.parse(current.date));
-  return sameState.filter((item) => item.year < current.year).toSorted((a, b) => b.year - a.year)[0]
-    ?? sameState.toSorted((a, b) => a.year - b.year)[0]
+  return sameState.filter((item) => item.year < current.year).sort((a, b) => b.year - a.year)[0]
+    ?? sameState.sort((a, b) => a.year - b.year)[0]
     ?? others.find((item) => item.date === current.date)
-    ?? others.filter((item) => item.age === current.age).toSorted((a, b) => distance(a) - distance(b))[0];
+    ?? others.filter((item) => item.age === current.age).sort((a, b) => distance(a) - distance(b))[0];
 }
 
 // No w parameter means the reader's saved comparison. An empty or invalid

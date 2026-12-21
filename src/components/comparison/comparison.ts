@@ -1,4 +1,4 @@
-import { bindPickers } from "./picker";
+import { bindPickers, createRemovalGuard } from "./controls";
 import {
   breakdown, comparisonPath, comparisonSummary, count, readComparison, suggestElection, title,
   type Basis, type Entry,
@@ -99,6 +99,7 @@ class ElectionComparison extends HTMLElement {
       get("[data-context]").textContent = summary?.context ?? "";
       get("[data-ages]").textContent = summary?.differentAges
         ? "Das Mindestwahlalter unterscheidet sich zwischen diesen Wahlen." : "";
+      get("[data-population-note]").textContent = summary?.populationNote ?? "";
       const next = items.length === 1 && suggestElection(items[0], catalog);
       suggestion.hidden = !next;
       if (next) {
@@ -135,11 +136,16 @@ class ElectionComparison extends HTMLElement {
       get("[data-shared]").hidden = !shared;
       get("[data-missing]").hidden = !missing;
       get("[data-empty]").hidden = get("[data-example]").hidden = !empty;
+      get("[data-empty]").textContent = shared
+        ? "Dieser Vergleich enthält keine Wahlen. Wähle hier zwei oder mehr Wahlen aus."
+        : "Wähle zwei oder mehr Wahlen aus. Du kannst sie hier oder auf den Wahlseiten hinzufügen.";
       get(".legend").hidden = get(".basis").hidden = get(".insight").hidden = get("[data-more]").hidden = empty;
       get<HTMLInputElement>(`[value="${basis}"]`).checked = true;
       get("[data-excluded]").setAttribute("aria-hidden", String(basis === "eligible"));
-      get("[data-add-label]").textContent = empty ? "Erste Wahl wählen" :
+      const addLabel = empty ? "Erste Wahl wählen" :
         !choices.length ? "Alle Wahlen ausgewählt" : "Wahl hinzufügen";
+      get("[data-add-label]").textContent = addLabel;
+      add.setAttribute("aria-label", addLabel);
       fillPicker(add, choices);
       rows.replaceChildren(...items.map((item) => createRow(template, item,
         catalog.filter((other) => !ids.includes(other.id) || item.id === other.id), basis)));
@@ -192,9 +198,10 @@ class ElectionComparison extends HTMLElement {
         void edit({ type: "replace", id, replacement: select.value }, state.ids.indexOf(id));
       }
     });
+    const canRemove = createRemovalGuard();
     rows.addEventListener("click", (event) => {
       const button = (event.target as Element).closest("[data-remove]");
-      if (!button) return;
+      if (!button || !canRemove(event)) return;
       const id = button.closest<HTMLElement>("[data-id]")!.dataset.id!;
       void edit({ type: "remove", id }, state.ids.indexOf(id));
     }, { signal });

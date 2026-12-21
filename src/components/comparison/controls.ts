@@ -52,3 +52,18 @@ export function bindPickers(root: HTMLElement, signal: AbortSignal, choose: (sel
 
   return cancel;
 }
+
+// The next × moves under the pointer. Touch browsers can send two single
+// clicks after a row is replaced. Keyboard activations have detail 0.
+export function createRemovalGuard() {
+  let last: { x: number; y: number; time: number } | undefined;
+  return (event: Pick<MouseEvent, "detail" | "clientX" | "clientY" | "timeStamp">) => {
+    if (!event.detail) return true;
+    const { clientX: x, clientY: y, timeStamp: time } = event;
+    if (event.detail > 1 || (last && time - last.time < 450 && Math.hypot(x - last.x, y - last.y) < 16)) {
+      return false;
+    }
+    last = { x, y, time };
+    return true;
+  };
+}

@@ -22,6 +22,9 @@ cancel. **Zur Wahl** opens the original diagram.
 - The summary compares the highest and lowest unrounded shares in percentage
   points. The rows keep their original order. **Zahlen und Quellen** gives
   the raw counts, dates, result status, minimum age and sources for each row.
+- A note flags population figures that use different censuses, register data
+  or population updates. This also applies to the eligibility figures shown
+  for a pair of elections in the eligible-voter view.
 
 ## Sharing and storage
 
@@ -68,3 +71,6 @@ Run `pnpm test`, then `pnpm preview`. Check the following on desktop and a phone
    that Berlin 2023 appears only once.
 4. Hide Pico and reload. Add another election and check the comparison
    in a second tab. Repeat with storage blocked and with reduced motion.
+5. Compare Sachsen-Anhalt 2021 and 2026 and check the warning about the
+   2011 and 2022 censuses. Add a third row and double-click the first ×.
+   Only the first election should disappear.

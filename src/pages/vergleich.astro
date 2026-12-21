@@ -31,7 +31,7 @@ const title = "Wahlen vergleichen";
       <a href="/vergleich/" data-own>Eigene Auswahl</a>
     </div>
     <p class="notice" data-missing hidden>Einige Wahlen aus diesem Link sind nicht verfügbar.</p>
-    <p class="empty" data-empty hidden>Wähle zwei oder mehr Wahlen aus. Du kannst sie hier oder auf den Wahlseiten hinzufügen.</p>
+    <p class="empty" data-empty hidden></p>
 
     <div class="controls">
       <fieldset class="basis">
@@ -57,7 +57,7 @@ const title = "Wahlen vergleichen";
         <div class="row-heading">
           <h2>
             <label class="choose">
-              <span data-name></span>
+              <span data-name aria-hidden="true"></span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
               <select data-replace autocomplete="off"></select>
             </label>
@@ -80,6 +80,7 @@ const title = "Wahlen vergleichen";
       <p data-takeaway></p>
       <p data-context></p>
       <p data-ages></p>
+      <p data-population-note></p>
     </div>
     <button type="button" class="suggestion" data-suggestion hidden></button>
     <a class="example" data-example href={example} hidden>Beispiel ansehen · Berlin 2023 und Niedersachsen 2022</a>

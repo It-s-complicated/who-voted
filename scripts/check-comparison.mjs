@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
+import { createRemovalGuard } from "../src/components/comparison/controls.ts";
 import {
   breakdown, comparisonEntry, comparisonPath, comparisonSummary, readComparison, share, suggestElection,
 } from "../src/data/comparison.ts";
@@ -9,6 +10,15 @@ import {
 import {
   preferenceKey, readPreference, setPicoHidden,
 } from "../src/components/companion/preference.ts";
+
+const canRemove = createRemovalGuard();
+const click = { detail: 1, clientX: 324, clientY: 400, timeStamp: 10 };
+assert.ok(canRemove(click));
+assert.ok(!canRemove({ ...click, detail: 2, timeStamp: 90 }));
+assert.ok(!canRemove({ ...click, clientY: 403, timeStamp: 130 }));
+assert.ok(canRemove({ ...click, detail: 0, timeStamp: 180 }));
+assert.ok(canRemove({ ...click, clientY: 600, timeStamp: 200 }));
+assert.ok(canRemove({ ...click, clientY: 600, timeStamp: 800 }));
 
 const allowed = new Set(["berlin/2023", "berlin/2026", "hamburg/2025"]);
 assert.deepEqual(parseCollection(null), []);
@@ -116,6 +126,7 @@ const catalog = globSync("public/data/*/*.json").map((file) => {
   assert.deepEqual(parseCollection(JSON.stringify([id])), [id]);
   assert.equal(item.preliminary, data.resultStatus === "preliminary");
   assert.equal(item.age, data.votingAge);
+  assert.equal(item.populationBasis, data.population.basis);
   for (const basis of ["residents", "eligible"]) {
     const total = basis === "residents" ? data.population.residents : data.eligibility.eligible;
     const parts = breakdown(item, basis);
@@ -152,6 +163,15 @@ assert.equal(residents.gap, "3,7 Prozentpunkte");
 assert.match(eligible.before, /Berlin/);
 assert.equal(eligible.gap, "2,6 Prozentpunkte");
 assert.equal(eligible.differentAges, false);
+assert.equal(residents.populationNote, "");
+const censusPair = [find("sachsen-anhalt/2021"), find("sachsen-anhalt/2026")];
+for (const basis of ["residents", "eligible"]) {
+  assert.match(comparisonSummary(censusPair, basis).populationNote, /Zensus 2011.*Zensus 2022/);
+}
+const mixed = [find(hamburg), ...censusPair];
+assert.match(comparisonSummary(mixed, "residents").populationNote, /Einwohnermelderegister/);
+assert.match(comparisonSummary(mixed, "residents").before, /am höchsten.*am niedrigsten/);
+assert.equal(comparisonSummary(mixed, "eligible").populationNote, "");
 assert.deepEqual(pair.map((item) => item.id), [berlin, "niedersachsen/2022"]);
 assert.equal(comparisonSummary([find(next), ...pair], "eligible").differentAges, true);
 assert.equal(comparisonSummary([find(berlin)], "eligible"), null);
