@@ -32,10 +32,12 @@ Try `/berlin/2023/?w=berlin/2023,niedersachsen/2022&basis=wahlberechtigte#vergle
 
 The `w` parameter opens a separate selection. Pico's counter and slips
 always reflect the reader's own saves. **Diese Wahl merken** saves only
-the current election. **Zur Auswahl hinzufügen** appends missing elections
-from the shared link. **Eigene Auswahl** shows the current election
-alongside the reader's saved choices. Using the current election as a
-reference does not automatically save it. Old `/vergleich/` links
+the current election. **Zur Auswahl hinzufügen** saves every row currently
+shown, skipping duplicates. If a hand-edited link omits the page's election,
+the chart names it in a notice and includes it as the first row.
+**Eigene Auswahl** shows the current election alongside the reader's saved
+choices. Using an election as a reference does not automatically save it.
+Old `/vergleich/` links
 forward to the first available election. The home page and state listings
 show **Wahlen vergleichen** with the saved count when a selection exists.
 
