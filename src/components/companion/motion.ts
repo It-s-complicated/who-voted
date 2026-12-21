@@ -1,0 +1,205 @@
+type Turn = [offset: number, degrees: number];
+type Pose = [offset: number, x: number, y: number, angle: number, height?: number, easing?: string];
+
+const duration = 1880;
+const catchAt = .43;
+const release = .69;
+const filed = .82;
+const lift = "cubic-bezier(.25,.55,.55,1)";
+const fall = "cubic-bezier(.45,0,.75,.45)";
+
+// Each pose moves the whole dog, with the paws on the ground at y=157.
+// The other tracks rotate around fixed joints marked in the artwork.
+const poses: Pose[] = [
+  [0, 0, 0, 0], [.12, 0, 0, 0, .94], [.21, -6, 0, 0, .82],
+  [.27, -14, -4, 3, 1, lift], [.43, -30, -46, 6, 1, fall],
+  [.56, -15, 0, 0], [.59, -14, 0, 0, .83], [.65, -12, 0, 0, 1.02],
+  [.74, -12, 0, 0, .90], [.86, -6, 0, 0, .97], [1, 0, 0, 0]
+];
+const turns: Record<string, Turn[]> = {
+  head: [[0, 0], [.16, 13], [.24, 5], [.43, 13], [.56, 6], [.72, -20], [.89, 8], [1, 0]],
+  ear: [[0, 0], [.2, 8], [.32, -19], [.48, -39], [.59, 17], [.7, -8], [.87, 6], [1, 0]],
+  jaw: [[0, 0], [.31, 0], [.4, -26], [.44, 2], [.68, 0], [.74, -12], [.8, 0], [1, 0]],
+  paw: [[0, 0], [.19, -9], [.33, 18], [.43, 44], [.55, 0], [.7, 0], [.85, 16], [1, 0]],
+  fore: [[0, 0], [.26, 0], [.4, 22], [.54, 0], [1, 0]],
+  back: [[0, 0], [.26, 0], [.43, -38], [.56, 0], [1, 0]],
+  hind: [[0, 0], [.25, 0], [.4, -21], [.54, 0], [1, 0]],
+  tail: [[0, 0], [.12, -14], [.24, 15], [.44, -15], [.6, 17], [.76, -10], [.84, 11], [.92, -6], [1, 0]],
+  store: [[0, 0], [.78, 0], [.825, -6], [.9, 3], [1, 0]],
+};
+
+function center(element: Element) {
+  const box = element.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+export class DogMotion {
+  private root: HTMLElement;
+  private art: SVGSVGElement;
+  private flight: HTMLElement;
+  private reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  private animations: Animation[] = [];
+  private frame = 0;
+  private count = 0;
+  private carrying = false;
+
+  constructor(root: HTMLElement, signal: AbortSignal) {
+    this.root = root;
+    this.art = root.querySelector(".artwork svg")!;
+    this.flight = root.querySelector("[data-flight]")!;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && !this.inView) this.stop();
+    });
+    observer.observe(this.art);
+    const open = root.querySelector("[data-open]")!;
+    open.addEventListener("pointerenter", this.greet, { signal });
+    open.addEventListener("focus", this.greet, { signal });
+    document.addEventListener("pointerover", this.glance, { signal });
+    document.addEventListener("focusin", this.glance, { signal });
+    this.reduced.addEventListener("change", this.stop, { signal });
+    document.addEventListener("visibilitychange", this.stop, { signal });
+    window.addEventListener("pagehide", this.stop, { signal });
+    signal.addEventListener("abort", () => {
+      observer.disconnect();
+      this.stop();
+    }, { once: true });
+  }
+
+  showCount(count: number) {
+    this.count = count;
+    const visible = count - Number(this.carrying);
+    this.art.querySelectorAll<SVGElement>("[data-slip]").forEach((slip, index) => {
+      slip.style.display = index < visible ? "" : "none";
+    });
+  }
+
+  stop = () => {
+    cancelAnimationFrame(this.frame);
+    this.animations.forEach((animation) => animation.cancel());
+    this.animations = [];
+    this.flight.hidden = true;
+    this.flight.querySelector("div")!.replaceChildren();
+    this.carrying = false;
+    this.showCount(this.count);
+  };
+
+  // A keyboard jump can scroll the dog into view before the observer fires.
+  private get inView() {
+    const rect = this.art.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < innerHeight;
+  }
+
+  private get canPlay() {
+    return !document.hidden && !this.reduced.matches && !!this.art.animate && this.inView;
+  }
+
+  private rotate(part: string, track: Turn[], ms = duration) {
+    const group = this.art.querySelector<SVGGElement>(`[data-${part}]`)!;
+    const pivot = group.getAttribute(`data-${part}`)!.split(" ");
+    group.style.transformOrigin = `${pivot[0]}px ${pivot[1]}px`;
+    const frames = track.map(([offset, angle]) => ({ offset, transform: `rotate(${angle}deg)` }));
+    this.animations.push(group.animate(frames, ms));
+  }
+
+  // Notice crossing into the chart or a control, never track pointer movement.
+  private glance = (event: Event) => {
+    const target = (event.target as Element).closest("header select, #election-chart, .shelf a, [data-add]");
+    if (!target || !this.flight.hidden || !this.canPlay) return;
+    if (event instanceof MouseEvent && event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
+    if (this.animations.some((animation) => animation.playState === "running")) return;
+    const angle = center(target).y < center(this.art).y ? 6 : -6;
+    this.animations = [];
+    this.rotate("head", [[0, 0], [.28, angle], [.7, angle], [1, 0]], 720);
+  };
+
+  // A single greeting on intent. Nothing loops while the reader studies the chart.
+  private greet = () => {
+    if (!this.canPlay || !this.flight.hidden) return;
+    this.stop();
+    this.rotate("head", [[0, 0], [.28, 12], [.68, 7], [1, 0]], 920);
+    this.rotate("ear", [[0, 0], [.32, -13], [.55, 6], [1, 0]], 960);
+    this.rotate("paw", [[0, 0], [.35, 47], [.62, 38], [1, 0]], 870);
+    this.rotate("tail", [[0, 0], [.22, -14], [.42, 9], [.65, -12], [.82, 5], [1, 0]], 980);
+    const eyes = this.art.querySelector<SVGGElement>("[data-eyes]")!;
+    eyes.style.transformOrigin = `0 ${eyes.dataset.eyes}px`;
+    this.animations.push(eyes.animate(
+      [{ transform: "scaleY(1)" }, { transform: "scaleY(.08)" }, { transform: "scaleY(1)" }],
+      { delay: 530, duration: 130 },
+    ));
+  };
+
+  catchCard(title: string, replay = false) {
+    this.stop();
+    const chart = document.querySelector<SVGSVGElement>("#election-chart");
+    if (!chart || !this.canPlay) return;
+    // The miniature is inert, keeps the actual bands, and never duplicates IDs or focus stops.
+    const copy = chart.cloneNode(true) as SVGSVGElement;
+    copy.querySelectorAll("title, desc, text").forEach((node) => node.remove());
+    copy.removeAttribute("id");
+    copy.removeAttribute("tabindex");
+    copy.removeAttribute("data-filename");
+    copy.querySelectorAll("[id], [tabindex]").forEach((node) => {
+      node.removeAttribute("id");
+      node.removeAttribute("tabindex");
+    });
+    this.flight.querySelector("span")!.textContent = title;
+    this.flight.querySelector("div")!.replaceChildren(copy);
+    this.carrying = !replay;
+    this.showCount(this.count);
+    this.flight.hidden = false;
+
+    const dog = this.art.querySelector<SVGGElement>("[data-pup]")!;
+    dog.style.transformOrigin = "169px 157px";
+    const master = dog.animate(poses.map(([offset, x, y, angle, height = 1, easing = "linear"]) => ({
+      offset, easing, transform: `translate(${x}px, ${y}px) rotate(${angle}deg) scaleY(${height})`,
+    })), duration);
+    this.animations.push(master);
+    for (const [part, track] of Object.entries(turns)) this.rotate(part, track);
+
+    // In the same animation frame all tracks share the timeline start. Read the
+    // mouth and slot in screen coordinates so scrolling and layout changes cancel out.
+    const source = this.root.querySelector("[data-add]")!;
+    const cardHeight = this.flight.offsetHeight;
+    const mouth = this.art.querySelector("[data-mouth]")!;
+    const slot = this.art.querySelector("[data-slot]")!;
+    const draw = () => {
+      const t = Number(master.currentTime) / duration;
+      if (t >= 1 || master.playState === "finished") {
+        this.stop();
+        return;
+      }
+      if (t >= filed && !this.flight.hidden) {
+        this.flight.hidden = true;
+        this.carrying = false;
+        this.showCount(this.count);
+      } else if (t < filed) {
+        const box = this.root.getBoundingClientRect();
+        const from = center(source);
+        const bite = center(mouth);
+        const to = center(slot);
+        const art = this.art.getBoundingClientRect();
+        const size = Math.min(art.width / 505, Math.max(.12, (art.bottom - bite.y - 5) / cardHeight));
+        const arc = Math.min(85, Math.max(42, (bite.x - from.x) * .12));
+        let { x, y } = bite;
+        let scale = size, angle = -10 + 16 * Math.min(1, (t - catchAt) / .16);
+        if (t < catchAt) {
+          const u = t / catchAt;
+          const rise = 4 * u * (1 - u);
+          x = from.x + (bite.x - from.x) * u;
+          y = from.y + (bite.y - from.y) * u - arc * rise;
+          scale = .12 + (size - .12) * u + .69 * rise;
+          angle = -20 + 10 * u + 34 * rise;
+        } else if (t > release) {
+          const u = (t - release) / (filed - release);
+          x += (to.x - x) * u;
+          y += (to.y - y) * u * u;
+          angle -= 15 * u;
+          scale *= 1 - u;
+        }
+        this.flight.style.transform = `translate(${x - box.left}px, ${y - box.top}px) translateX(-100%) rotate(${angle}deg) scale(${scale})`;
+      }
+      this.frame = requestAnimationFrame(draw);
+    };
+    draw();
+  }
+}

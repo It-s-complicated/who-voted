@@ -56,3 +56,10 @@ Politically neutral: explain the data without endorsing parties or telling peopl
 - Present election data with political neutrality.
 - Make every figure traceable to its official source.
 - Keep denominators, dates, and estimates explicit so comparisons remain honest.
+
+## Election companion prototype
+
+Kalle offers a shortcut to the last other election saved and a one-click way to remove the current election. The collection is optional and stays in the reader's
+browser. It stores election IDs only. Keep the chart, methodology, source links
+and exports usable independently. The [companion design](design/MASCOT.md)
+explains the interaction and reduced-motion behavior.

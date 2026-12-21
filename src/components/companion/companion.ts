@@ -1,0 +1,136 @@
+import { changeCollection, readCollection, storageKey } from "./collection";
+import { DogMotion } from "./motion";
+
+interface Entry { id: string; title: string; }
+
+const temporaryNote = "Speichern ist nicht möglich. Die Sammlung bleibt nur bis zum Neuladen oder Verlassen der Seite erhalten.";
+
+class ElectionCompanion extends HTMLElement {
+  private entries = new Map<string, Entry>();
+  private allowed = new Set<string>();
+  private controller?: AbortController;
+  private motion?: DogMotion;
+
+  private get dialog() { return this.querySelector("dialog")!; }
+  private get current() { return this.entries.get(this.dataset.current ?? ""); }
+
+  connectedCallback() {
+    if (this.controller) return;
+    this.controller = new AbortController();
+    const { signal } = this.controller;
+    const catalog: Entry[] = JSON.parse(this.dataset.catalog!);
+    this.entries = new Map(catalog.map((entry) => [entry.id, entry]));
+    this.allowed = new Set(this.entries.keys());
+    this.motion = new DogMotion(this, signal);
+    this.refresh();
+    this.hidden = false;
+    this.addEventListener("click", this.onClick, { signal });
+    window.addEventListener("storage", (event) => {
+      if (event.key === storageKey || event.key === null) this.refresh();
+    }, { signal });
+    window.addEventListener("pageshow", this.refresh, { signal });
+    document.addEventListener("collection-change", this.refresh, { signal });
+  }
+
+  disconnectedCallback() {
+    this.controller?.abort();
+    this.controller = undefined;
+    if (this.dialog.open) this.dialog.close();
+  }
+
+  private refresh = () => {
+    const { ids, temporary } = readCollection(this.allowed);
+    const saved = ids.map((id) => this.entries.get(id)!);
+    const active = this.current && ids.includes(this.current.id);
+    this.querySelector("[data-count]")!.textContent = String(saved.length);
+    this.motion?.showCount(saved.length);
+    this.querySelector<HTMLElement>("[data-empty]")!.hidden = saved.length > 0;
+    this.querySelector("[data-storage]")!.textContent = temporary
+      ? temporaryNote : "Nur in diesem Browser gespeichert. Ohne Anmeldung.";
+    const add = this.querySelector<HTMLButtonElement>("[data-add]");
+    if (add) {
+      add.dataset.saved = String(active);
+      add.querySelector("span")!.textContent = active ? "Entfernen" : "Wahl sammeln";
+      if (active) add.setAttribute("aria-label", "Entfernen – diese Wahl aus der Sammlung nehmen");
+      else add.removeAttribute("aria-label");
+      const replay = this.querySelector<HTMLButtonElement>("[data-replay]")!;
+      if (!active && document.activeElement === replay) add.focus();
+      replay.hidden = !active;
+      if (!active) this.motion?.stop();
+    }
+
+    const list = this.querySelector("ul[data-list]")!;
+    const template = this.querySelector("template")!;
+    const focus = this.dialog.open ? document.activeElement : null;
+    const oldIndex = Array.from(list.children).findIndex((item) => item.contains(focus));
+    const oldId = focus?.closest("li")?.querySelector<HTMLButtonElement>("[data-remove]")?.dataset.remove;
+    list.replaceChildren(...saved.map((entry) => {
+      const row = template.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
+      const link = row.querySelector("a")!;
+      link.href = `/${entry.id}/`;
+      link.textContent = entry.title;
+      if (entry === this.current) link.setAttribute("aria-current", "page");
+      const remove = row.querySelector("button")!;
+      remove.dataset.remove = entry.id;
+      remove.setAttribute("aria-label", `${entry.title} aus der Sammlung entfernen`);
+      return row;
+    }));
+    if (oldIndex >= 0) {
+      const same = ids.indexOf(oldId ?? "");
+      const index = same >= 0 ? same : Math.min(oldIndex, ids.length - 1);
+      const selector = focus instanceof HTMLButtonElement ? "button" : "a";
+      (list.children[index]?.querySelector<HTMLElement>(selector) ?? this.dialog.querySelector("h2"))?.focus();
+    }
+    const recent = this.querySelector("[data-recent]");
+    if (recent) {
+      const other = saved.findLast((entry) => entry !== this.current);
+      if (other) {
+        const link = document.createElement("a");
+        link.href = `/${other.id}/`;
+        link.textContent = other.title;
+        recent.replaceChildren("Zurück zu ", link, " in deiner Sammlung.");
+      } else {
+        recent.textContent = active ? "Kalle hat diese Wahl für dich abgelegt." : "Mit Kalle findest du deine Wahlen später wieder.";
+      }
+    }
+  };
+
+  private announce(message: string) {
+    // The rest of the document is inert while a modal is open.
+    const host = this.dialog.open ? this.dialog : this;
+    host.querySelector(":scope > [data-announcement]")!.textContent = message;
+  }
+
+  private onClick = async (event: MouseEvent) => {
+    const target = event.target as Element;
+    const button = target.closest("button");
+    if (target.closest("dialog a") || button?.hasAttribute("data-close")) {
+      this.dialog.close();
+      return;
+    }
+    if (!button) return;
+    const current = this.current;
+    const toggle = button.hasAttribute("data-add");
+    const add = toggle && button.dataset.saved !== "true";
+    if (button.hasAttribute("data-open")) {
+      this.motion?.stop();
+      this.dialog.showModal();
+      return;
+    }
+    if (button.hasAttribute("data-replay") && current) {
+      this.motion?.catchCard(current.title, true);
+      return;
+    }
+    const entry = toggle ? current : this.entries.get(button.dataset.remove ?? "");
+    if (!entry) return;
+    const changed = await changeCollection(entry.id, add, this.allowed);
+    document.dispatchEvent(new Event("collection-change"));
+    if (!this.isConnected || !changed) return;
+    const feedback = add ? "zur Sammlung hinzugefügt." : "aus der Sammlung entfernt.";
+    const { temporary } = readCollection(this.allowed);
+    this.announce(`${entry.title} ${feedback}${temporary ? " " + temporaryNote : ""}`);
+    if (add && !this.dialog.open) this.motion?.catchCard(entry.title);
+  };
+}
+
+customElements.define("election-companion", ElectionCompanion);
