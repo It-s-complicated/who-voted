@@ -33,6 +33,20 @@ function center(element: Element) {
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 }
 
+// Measure the occupied text and controls once per throw. A heading can span
+// the whole grid column even when its text only fills half of it.
+function spaceBesideDog(root: HTMLElement, art: DOMRect) {
+  const range = document.createRange();
+  let edge = root.getBoundingClientRect().left;
+  for (const item of root.querySelectorAll(".message :is(h2, p, dt, dd, summary, button), .actions > *")) {
+    if (item.closest('[aria-hidden="true"]') || item.closest("details:not([open]) > :not(summary)")) continue;
+    range.selectNodeContents(item);
+    const rect = item.matches("h2, p, dt, dd") ? range.getBoundingClientRect() : item.getBoundingClientRect();
+    if (rect.bottom > art.top) edge = Math.max(edge, rect.right);
+  }
+  return Math.max(0, art.left - edge - 12);
+}
+
 export class DogMotion {
   private root: HTMLElement;
   private art: SVGSVGElement;
@@ -60,6 +74,7 @@ export class DogMotion {
     document.addEventListener("focusin", this.glance, { signal });
     this.reduced.addEventListener("change", this.stop, { signal });
     document.addEventListener("visibilitychange", this.stop, { signal });
+    window.addEventListener("resize", this.stop, { signal });
     window.addEventListener("pagehide", this.stop, { signal });
     signal.addEventListener("abort", () => {
       observer.disconnect();
@@ -173,8 +188,11 @@ export class DogMotion {
 
     // In the same animation frame all tracks share the timeline start. Read the
     // mouth and slot in screen coordinates so scrolling and layout changes cancel out.
-    const source = this.root.querySelector("[data-add]")!;
+    const room = spaceBesideDog(this.root, this.art.getBoundingClientRect());
+    const cardWidth = this.flight.offsetWidth;
     const cardHeight = this.flight.offsetHeight;
+    // Leave room for the lower corner when the paper tilts by up to 13°.
+    const tiltedHeight = cardHeight + cardWidth * .23;
     const mouth = this.art.querySelector("[data-mouth]")!;
     const slot = this.art.querySelector("[data-slot]")!;
     const draw = () => {
@@ -189,21 +207,29 @@ export class DogMotion {
         this.showCount(this.count);
       } else if (t < filed) {
         const box = this.root.getBoundingClientRect();
-        const from = center(source);
         const bite = center(mouth);
         const to = center(slot);
         const art = this.art.getBoundingClientRect();
-        const size = Math.min(art.width / 505, Math.max(.12, (art.bottom - bite.y - 5) / cardHeight));
-        const arc = Math.min(85, Math.max(42, (bite.x - from.x) * .12));
+        const size = Math.min(art.width / 505, Math.max(.12, (art.bottom - bite.y - 5) / tiltedHeight));
         let { x, y } = bite;
         let scale = size, angle = -10 + 16 * Math.min(1, (t - catchAt) / .16);
         if (t < catchAt) {
           const u = t / catchAt;
           const rise = 4 * u * (1 - u);
-          x = from.x + (bite.x - from.x) * u;
-          y = from.y + (bite.y - from.y) * u - arc * rise;
-          scale = .12 + (size - .12) * u + Math.min(.69, art.width / 280) * rise;
-          angle = -20 + 10 * u + 34 * rise;
+          // On narrow layouts toss from the edge of the receptacle. Never fly
+          // across the chart explanation, the saved state or the replay button.
+          const local = room < cardWidth;
+          const start = local ? art.left + art.width * .14 : art.left - room + 12;
+          x = start + (bite.x - start) * u;
+          const launch = art.top + art.height * .66;
+          y = launch + (bite.y - launch) * u - art.height * (local ? .29 : .49) * rise;
+          angle = -13 + 3 * u + 20 * rise;
+          const growth = local ? .13 : .57;
+          // The transform pivots at the top-right corner of the tilted paper.
+          const width = cardWidth + cardHeight * Math.max(0, Math.sin(angle * Math.PI / 180));
+          scale = Math.min(.09 + (size - .09) * u + growth * rise, (x - art.left + room) / width);
+          y = Math.max(art.top + cardWidth * scale * .16, y);
+          scale = Math.min(scale, (art.bottom - y - 5) / tiltedHeight);
         } else if (t > release) {
           const u = (t - release) / (filed - release);
           x += (to.x - x) * u;

@@ -17,10 +17,11 @@ The dog and the **Sammlung** label form one button. Hovering or focusing it
 triggers one brief greeting. Glances respond to the chart, the year selector and
 the shelf controls. No animation loops beside the results.
 
-On **Wahl sammeln** the selection is recorded immediately. A miniature of this
-election's Sankey travels from the control to the dog's mouth. The card follows
-the muzzle through landing and shrinks into the collection. Up to three slips
-suggest the size of the collection. The count always gives the exact number.
+Saving an election records the selection immediately. A miniature of this
+election's Sankey arcs through the space beside the dog. A short toss from the
+receptacle keeps the card clear of controls and text in tight layouts. The
+card follows the muzzle through landing and shrinks into the collection. Three
+paper slips show the first three saves. The count gives the exact total.
 **Fang wiederholen** replays the motion without adding another election.
 
 With reduced motion the dog stays still, the slips and count change immediately,

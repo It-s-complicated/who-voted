@@ -19,7 +19,7 @@ const stats = catalog.find(({ id }) => id === current)?.stats;
 ---
 
 <election-companion data-current={current} data-catalog={JSON.stringify(catalog)} hidden>
-  <section class="shelf" aria-label="Wahlen sammeln">
+  <section class="shelf" aria-label={election ? "Wahlbeteiligung vergleichen und Wahlen sammeln" : "Wahlen sammeln"}>
     <div class="message">
       {stats ? (
         <>

@@ -83,6 +83,6 @@ for the required data, official evidence, pipeline changes, and validation.
 ## Election companion
 
 The Pico prototype puts a local election collection on the home, state and
-election pages. On an election page, choose **Wahl sammeln**, then open
+election pages. On an election page, use the save button, then open
 **Sammlung** to revisit or remove saved elections. The replay button repeats the
 catch without changing the list. [Design and verification](design/MASCOT.md).
