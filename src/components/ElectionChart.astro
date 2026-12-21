@@ -4,6 +4,7 @@ import { d3Curve } from "@tanstack/charts/d3/shape";
 import { sankeyDiagram } from "@tanstack/charts/network/sankey";
 import { curveBumpY } from "d3-shape";
 import ChartExport from "./ChartExport.astro";
+import ChartComparison from "./comparison/ChartComparison.astro";
 import type { DiagramNode, DiagramLink } from "../data/chart";
 import type { ElectionData } from "../data/election";
 
@@ -175,6 +176,7 @@ const svg = renderChartSvg(createChartScene(chart, { width: 940, height: 720 }),
   });
 ---
 
+<ChartComparison current={`${data.state.slug}/${data.year}`} />
 <div class="diagram-scroll" set:html={svg} />
 <ChartExport />
 

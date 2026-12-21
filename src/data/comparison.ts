@@ -33,7 +33,7 @@ export function share(part: number, total: number) {
 // Both views count people. Multiple votes per person never change these bars.
 export function breakdown(item: Entry, basis: Basis) {
   const total = item[basis];
-  const parts = [
+  const parts: { key: "voters" | "abstained" | "excluded"; label: string; value: number }[] = [
     { key: "voters", label: "Gewählt", value: item.voters },
     { key: "abstained", label: "Wahlberechtigt, aber nicht gewählt", value: item.eligible - item.voters },
   ];
@@ -111,9 +111,16 @@ export function readComparison(url: URL, allowed: ReadonlySet<string>) {
   };
 }
 
-export function comparisonPath(ids: string[] | null, basis: Basis) {
+// Always anchor the comparison to the chart the reader opened. Do not
+// reorder or implicitly import the rest of the saved selection.
+export function chartSelection(current: string, ids: string[]) {
+  return [current, ...ids.filter((id) => id !== current)];
+}
+
+// Shared links open the first election's chart. The anchor alone opens local saves.
+export function comparisonPath(current: string, ids: string[] | null, basis: Basis) {
   const params = [];
   if (ids) params.push("w=" + ids.map((id) => id.split("/").map(encodeURIComponent).join("/")).join(","));
   if (basis === "eligible") params.push("basis=wahlberechtigte");
-  return "/vergleich/" + (params.length ? "?" + params.join("&") : "");
+  return `/${current}/` + (params.length ? "?" + params.join("&") : "") + "#vergleich";
 }

@@ -1,17 +1,15 @@
-.comparison-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: .55rem;
-  padding: 0;
-  border-bottom-width: 2px;
-
-  & h1 { margin: 0 0 .75rem; font-size: clamp(1.65rem, 5vw, 2.8rem); overflow-wrap: anywhere; }
-  & .artwork { width: clamp(5rem, 17vw, 8.5rem); flex: none; margin-bottom: -1px; }
+#vergleich {
+  container: comparison / inline-size;
+  scroll-margin-top: 1rem;
 }
+
+/* The comparison occupies the same figure as the detailed election Sankey. */
+#vergleich[data-comparing] > :is(.diagram-scroll, figcaption) { display: none; }
+.comparison-disabled { padding: .8rem 1rem; margin: 0; color: var(--text-muted); }
 
 election-comparison {
   display: block;
+  padding: .9rem clamp(.8rem, 3cqi, 2rem) .75rem;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -22,7 +20,7 @@ election-comparison {
   & button, & select, & summary { font: inherit; color: inherit; cursor: pointer; }
   & button { background: transparent; padding: 0; border: 0; }
   & button:hover, & summary:hover, & .choose:has(:enabled):hover { color: var(--primary); }
-  & svg {
+  & :is(button, .choose) svg {
     display: block;
     width: 1.15rem;
     height: 1.15rem;
@@ -42,10 +40,11 @@ election-comparison {
     color: var(--text-muted);
     font-size: .875rem;
     padding: .3rem 0;
+    margin-bottom: .85rem;
     border-bottom: 1px solid var(--divider);
   }
   & .shared p { margin-right: auto; }
-  & .shared button, & .suggestion {
+  & .shared button, & .suggestion, & [data-unsave] {
     font-weight: 630;
     text-decoration: underline;
     text-decoration-color: var(--primary);
@@ -53,22 +52,30 @@ election-comparison {
     text-align: left;
     min-height: 2.75rem;
   }
-  & .shared a { display: flex; align-items: center; min-height: 2.75rem; }
+  & [data-unsave] { font-size: .85rem; color: var(--text-muted); font-weight: 450; }
+  & [data-close] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 2.75rem;
+    font-weight: 575;
+    font-size: .9rem;
+  }
   & .preview {
     margin: .55rem 0 1rem;
     color: var(--text-muted);
     font-size: .9rem;
     font-weight: 580;
   }
-  & .empty, & .notice { margin-top: 1.2rem; }
-  & .example { display: inline-block; font-size: .92rem; padding-block: .65rem; }
+  & .notice { margin-top: .65rem; }
   & .controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: .5rem 1rem;
-    margin: 1.15rem 0;
+    margin: .25rem 0 .45rem;
   }
   & .basis {
     display: flex;
@@ -94,12 +101,10 @@ election-comparison {
     cursor: pointer;
     min-height: 2.75rem;
   }
-  & .basis label:has(:checked), & .empty:not([hidden]) + .controls .add {
+  & .basis label:has(:checked) {
     background: var(--ink);
     color: var(--paper);
   }
-  & .empty:not([hidden]) + .controls .add { padding: .5rem .85rem; border-radius: .35rem; }
-  & .empty:not([hidden]) + .controls .add:hover { background: var(--primary); }
   & .basis label:not(:has(:checked)):hover { background: var(--caption-surface); }
   & .sr-only, & .basis input {
     position: absolute;
@@ -145,7 +150,7 @@ election-comparison {
     color: var(--text-muted);
     font-weight: 520;
     font-size: .86rem;
-    margin-bottom: .6rem;
+    margin-block: 1rem .5rem;
   }
   & .legend > span { display: inline-flex; align-items: center; gap: .4rem; }
   /* Keep the same line breaks when switching denominators on a phone. */
@@ -165,7 +170,7 @@ election-comparison {
   }
   & .values { display: none; }
   & .row + .row { margin-top: 1rem; }
-  & .row-heading { display: flex; align-items: center; gap: .4rem; }
+  & .row-heading { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
   & h2 { min-width: 0; margin-right: auto; font-size: 1.17rem; font-weight: 660; letter-spacing: -.01em; line-height: 1.22; }
   & [data-name] { text-wrap: balance; }
   & .row-heading .choose:has(:focus-visible) { outline-offset: -1px; }
@@ -173,9 +178,19 @@ election-comparison {
   & .meta, & .remove { color: var(--text-muted); }
   & .meta { font-size: .85rem; text-align: right; line-height: 1.25; flex: none; }
   & .remove { display: grid; place-items: center; flex: 0 0 2.75rem; height: 2.75rem; }
-  & .bar { display: flex; width: 100%; height: 3rem; border-radius: .2rem; overflow: hidden; }
+  & .flow { position: relative; }
+  & .group {
+    margin: .1rem 0 .3rem .9%;
+    font-size: .83rem;
+    line-height: 1.25;
+    color: var(--text-muted);
+  }
+  & .flow > svg { display: block; width: 100%; height: 5.7rem; }
+  & .bar { position: absolute; bottom: 0; width: 100%; height: calc(5.7rem * .38); }
   & .bar span {
     display: grid;
+    position: absolute;
+    height: 100%;
     place-items: center;
     font-size: 1rem;
     font-weight: 590;
@@ -184,7 +199,7 @@ election-comparison {
     min-width: 0;
   }
   & .bar .voters { font-size: 1.12rem; font-weight: 720; }
-  & .bar span + span { box-shadow: inset 2px 0 0 var(--paper); }
+
   & .caption {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -199,7 +214,6 @@ election-comparison {
   & .insight { border-top: 1px solid var(--divider); margin-top: 1.3rem; padding: 1rem 0; }
   & .insight p { max-width: 74ch; line-height: 1.5; text-wrap: pretty; }
   & .insight p + p:not(:empty) { color: var(--text-muted); font-size: .94rem; margin-top: .3rem; }
-  & .suggestion { display: block; margin: -.9rem 0 .6rem; }
   & .more {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -215,26 +229,47 @@ election-comparison {
   & .evidence small { display: block; font-size: .85rem; }
   & .evidence dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; color: var(--ink); }
   & dd { font-weight: 620; text-align: right; }
-  & .storage, & [data-feedback], & .copy-fallback { font-size: .87rem; color: var(--text-muted); }
-  & [data-feedback]:not(:empty), & .storage:not(:empty) { margin-top: .7rem; }
+  & [data-feedback], & .copy-fallback { font-size: .87rem; color: var(--text-muted); }
+  & [data-feedback]:not(:empty) { margin-top: .7rem; }
   & [data-url] { display: block; width: 100%; padding: .5rem; margin-top: .5rem; font: 1rem var(--font-body); }
+}
+
+@container comparison (width >= 58rem) {
+  election-comparison {
+    & .legend { display: none; }
+    & .bar span::before {
+      content: attr(data-label);
+      position: absolute;
+      bottom: calc(100% + .55rem);
+      color: var(--ink);
+      font-size: .85rem;
+      font-weight: 540;
+    }
+  }
+}
+
+@container comparison (width < 49rem) {
+  election-comparison {
+    & .basis { flex-basis: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .controls { gap: .2rem .8rem; }
+    & .legend { margin-top: .45rem; }
+  }
 }
 
 @container comparison (width <= 38rem) {
   election-comparison {
-    & .controls { display: grid; grid-template-columns: minmax(0, 1fr); margin: .9rem 0 .55rem; gap: .1rem; }
-    & .basis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .controls { margin: 0 0 .45rem; gap: .1rem .7rem; }
     & .basis label { padding: .4rem .24rem; font-size: .83rem; }
-    & .add { justify-self: start; }
+    & .add, & [data-close] { font-size: .86rem; }
+    & .suggestion { flex-basis: 100%; }
+    & .group { font-size: .78rem; }
     & .shared { gap: 0 .95rem; font-size: .82rem; padding: .8rem 0 .15rem; }
     & .shared p { flex-basis: 100%; }
     & .legend { column-gap: .95rem; font-size: .8rem; align-content: start; margin-bottom: .4rem; }
-    & .values { display: none; }
-  & .row + .row { margin-top: .75rem; }
+    & .row + .row { margin-top: .75rem; }
     & h2 { font-size: 1.02rem; }
     & .meta { font-size: .77rem; max-width: 6rem; }
-    & .bar { height: 2.55rem; }
-    & .bar span { font-size: clamp(.72rem, 3.75cqi, .95rem); }
+    & .bar span { font-size: clamp(.7rem, 3.38cqi, .95rem); }
     & .bar .voters { font-size: .95rem; }
     & .caption { font-size: .8rem; }
     & .insight p { font-size: .95rem; }
@@ -252,18 +287,17 @@ election-comparison {
   }
 }
 
-@container comparison (width < 18rem) {
-  .comparison-heading {
-    flex-wrap: wrap;
-    gap: 0;
-    & h1 { font-size: 1.4rem; }
-    & .artwork { max-width: 40%; margin-left: auto; }
-  }
+@container comparison (width < 27rem) {
+  /* Keep the next flow aligned when a count wraps after changing the basis. */
+  election-comparison .caption { min-height: 2lh; }
+}
+
+@container comparison (width < 19rem) {
   election-comparison {
     & .more { display: block; }
     & .caption { grid-template-columns: minmax(0, 1fr); }
-    & .bar { height: .85rem; }
-    & .bar span, & .bar .voters { font-size: 0; }
+    & .bar { display: none; }
+    & .flow > svg { height: 3.25rem; }
     & .legend { display: none; }
     & .values {
       display: grid;

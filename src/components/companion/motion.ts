@@ -156,7 +156,7 @@ export class DogMotion {
     this.animations = greet(this.art);
   };
 
-  catchCard(title: string, replay = false) {
+  catchCard(title: string) {
     this.stop();
     const chart = document.querySelector<SVGSVGElement>("#election-chart");
     if (!chart || !this.canPlay) return;
@@ -172,7 +172,7 @@ export class DogMotion {
     });
     this.flight.querySelector("span")!.textContent = title;
     this.flight.querySelector("div")!.replaceChildren(copy);
-    this.carrying = !replay;
+    this.carrying = true;
     this.showCount(this.count);
     this.flight.hidden = false;
 
@@ -222,7 +222,7 @@ export class DogMotion {
           const u = t / catchAt;
           const rise = 4 * u * (1 - u);
           // On narrow layouts toss from the edge of the receptacle. Never fly
-          // across the chart explanation, the saved state or the replay button.
+          // across the chart explanation or the comparison action.
           const local = room < cardWidth;
           const start = local ? art.left + art.width * .14 : art.left - room + 12;
           x = start + (bite.x - start) * u;

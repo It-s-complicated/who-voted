@@ -1,0 +1,112 @@
+---
+import { getCollection } from "astro:content";
+import { comparisonEntry } from "../../data/comparison";
+import Sources from "./Sources.astro";
+import "./comparison.css";
+
+interface Props { current: string }
+const { current } = Astro.props;
+const entries = (await getCollection("elections")).toSorted((a, b) =>
+  a.data.state.name.localeCompare(b.data.state.name, "de-DE") || b.data.year - a.data.year
+);
+const catalog = entries.map(({ id, data }) => comparisonEntry(id, data));
+---
+
+<p class="comparison-disabled" data-comparison-disabled hidden>
+  Der Wahlvergleich ist ausgeschaltet. <a href="#wahlvergleich">In der Fußzeile einschalten</a>
+</p>
+
+<election-comparison data-current={current} data-catalog={JSON.stringify(catalog)} data-comparison-feature hidden>
+  <div class="shared" data-shared hidden>
+    <p role="status" data-shared-note></p>
+    <button type="button" data-merge>Zur Auswahl hinzufügen</button>
+    <button type="button" data-own>Eigene Auswahl</button>
+  </div>
+  <p class="notice" data-missing hidden>Einige Wahlen aus diesem Link sind nicht verfügbar.</p>
+  <div class="controls">
+    <fieldset class="basis">
+      <legend class="sr-only">Worauf beziehen sich die Anteile?</legend>
+      <label><input type="radio" name="basis" value="residents" checked />Alle Einwohner:innen</label>
+      <label><input type="radio" name="basis" value="eligible" />Nur Wahlberechtigte</label>
+    </fieldset>
+    <button type="button" class="suggestion" data-suggestion hidden></button>
+    <label class="choose add">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span data-add-label>Wahl hinzufügen</span>
+      <select data-add-election autocomplete="off"></select>
+    </label>
+    <button type="button" data-close>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h7M4 19h4M17 12h3M14 19h6"/></svg>
+      Einzelansicht
+    </button>
+  </div>
+  <button type="button" data-unsave hidden>Aus der Auswahl entfernen</button>
+
+  <div data-chart hidden>
+    <div class="legend">
+      <span><i class="voters"></i>Gewählt</span>
+      <span><i class="abstained"></i>Nicht gewählt</span>
+      <span data-excluded><i class="excluded"></i>Nicht wahlberechtigt</span>
+    </div>
+    <div data-rows tabindex="0" role="group" aria-label="Wahlvergleich"></div>
+    <div class="insight" aria-live="polite" aria-atomic="true">
+      <p data-takeaway></p>
+      <p data-context></p>
+      <p data-ages></p>
+      <p data-population-note></p>
+    </div>
+    <div class="more">
+      <details>
+        <summary>Zahlen und Quellen</summary>
+        <p>Die Anteile sind gerundet. Abstände werden vor dem Runden berechnet. Die Bevölkerungszahlen stammen vom jeweils angegebenen Stichtag.</p>
+        <div data-sources></div>
+      </details>
+      <button type="button" data-copy>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m10 14 4-4M7.5 11.5l-2 2a4 4 0 1 0 5 5l2-2M16.5 12.5l2-2a4 4 0 1 0-5-5l-2 2"/>
+        </svg>
+        Link kopieren
+      </button>
+    </div>
+    <label class="copy-fallback" hidden>
+      Link zum Vergleich
+      <input type="text" readonly data-url />
+    </label>
+    <p role="status" data-feedback></p>
+  </div>
+
+  <template data-template>
+    <section class="row">
+      <div class="row-heading">
+        <h2>
+          <label class="choose">
+            <span data-name aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+            <select data-replace autocomplete="off"></select>
+          </label>
+        </h2>
+        <span class="meta" data-meta></span>
+        <button type="button" class="remove" data-remove>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <div class="flow" role="img">
+        <div class="group" data-group></div>
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="bar"></div>
+        <div class="values"></div>
+      </div>
+      <div class="caption">
+        <span data-caption></span>
+        <a data-page-link>Zur Wahl</a>
+      </div>
+    </section>
+  </template>
+  <template data-evidence>
+    {entries.map(({ id, data }) => <Sources id={id} election={data} />)}
+  </template>
+</election-comparison>
+
+<script>
+  import "./comparison";
+</script>

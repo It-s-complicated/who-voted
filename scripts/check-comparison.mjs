@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { createRemovalGuard } from "../src/components/comparison/controls.ts";
 import {
-  breakdown, comparisonEntry, comparisonPath, comparisonSummary, readComparison, share, suggestElection,
+  breakdown, chartSelection, comparisonEntry, comparisonPath, comparisonSummary, readComparison, share, suggestElection,
 } from "../src/data/comparison.ts";
 import {
   changeCollection, editSelection, parseCollection, readCollection, storageKey,
 } from "../src/components/companion/collection.ts";
 import {
-  preferenceKey, readPreference, setPicoHidden,
+  preferenceKey, readPreference, setComparisonEnabled,
 } from "../src/components/companion/preference.ts";
 
 const canRemove = createRemovalGuard();
@@ -58,16 +58,16 @@ const berlin = "berlin/2023", next = "berlin/2026", hamburg = "hamburg/2025";
 assert.equal(await changeCollection({ type: "add", id: "missing/2020" }, allowed), false);
 assert.equal(await changeCollection({ type: "add", id: berlin }, allowed), true);
 assert.equal(await changeCollection({ type: "add", id: berlin }, allowed), false);
-assert.deepEqual(readPreference(), { hidden: false, temporary: false });
+assert.deepEqual(readPreference(), { enabled: true, temporary: false });
 for (preference of ["pico", "fritz", "none ", "unknown", null]) {
-  assert.equal(readPreference().hidden, false);
+  assert.equal(readPreference().enabled, true);
 }
-setPicoHidden(true);
+setComparisonEnabled(false);
 assert.equal(preference, "none");
-assert.equal(readPreference().hidden, true);
+assert.equal(readPreference().enabled, false);
 assert.deepEqual(readCollection(allowed).ids, [berlin]);
-setPicoHidden(false);
-assert.equal(readPreference().hidden, false);
+setComparisonEnabled(true);
+assert.equal(readPreference().enabled, true);
 preference = null;
 
 // Older pages preserve elections from newer catalogs, even on replacement.
@@ -88,23 +88,30 @@ assert.deepEqual(JSON.parse(stored), [next, hamburg, berlin]);
 
 const read = (path) => readComparison(new URL(path, "https://example.test/"), allowed);
 assert.deepEqual(read("/vergleich/"), { shared: false, ids: [], basis: "residents", missing: false });
-assert.deepEqual(read(comparisonPath(null, "eligible")), { shared: false, ids: [], basis: "eligible", missing: false });
+assert.deepEqual(read(comparisonPath(berlin, null, "eligible")), { shared: false, ids: [], basis: "eligible", missing: false });
 assert.deepEqual(read("/vergleich/?w=../bad,bad&w=berlin%2F2023,berlin/2023&basis=oops"),
   { shared: true, ids: [berlin], basis: "residents", missing: true });
 assert.deepEqual(read("/vergleich/?w=evil"), { shared: true, ids: [], basis: "residents", missing: true });
 for (const ids of [[], [berlin], [hamburg, next, berlin]]) {
   for (const basis of ["residents", "eligible"]) {
-    assert.deepEqual(read(comparisonPath(ids, basis)), { shared: true, ids, basis, missing: false });
+    assert.deepEqual(read(comparisonPath(ids[0] ?? berlin, ids, basis)), { shared: true, ids, basis, missing: false });
   }
 }
+assert.equal(comparisonPath(berlin, null, "residents"), "/berlin/2023/#vergleich");
+assert.equal(comparisonPath(hamburg, [hamburg, berlin], "eligible"),
+  "/hamburg/2025/?w=hamburg/2025,berlin/2023&basis=wahlberechtigte#vergleich");
+const saved = [next, hamburg, berlin];
+assert.deepEqual(chartSelection(berlin, saved), [berlin, next, hamburg]);
+assert.deepEqual(chartSelection(berlin, [next]), [berlin, next]);
+assert.deepEqual(saved, [next, hamburg, berlin]);
 const snapshot = read("/vergleich/?w=berlin/2023,hamburg/2025");
 assert.deepEqual(editSelection(snapshot.ids, replace(next), allowed), [next, hamburg]);
 assert.deepEqual(snapshot.ids, [berlin, hamburg]);
 assert.deepEqual(readCollection(allowed).ids, [next, hamburg, berlin]);
 
 writable = false;
-setPicoHidden(true);
-assert.deepEqual(readPreference(), { hidden: true, temporary: true });
+setComparisonEnabled(false);
+assert.deepEqual(readPreference(), { enabled: false, temporary: true });
 assert.equal(preference, null);
 assert.equal(readCollection(allowed).temporary, false);
 await changeCollection({ type: "remove", id: next }, allowed);
@@ -112,7 +119,7 @@ assert.deepEqual(readCollection(allowed), { ids: [hamburg, berlin], temporary: t
 await changeCollection(replace(next), allowed);
 assert.deepEqual(readCollection(allowed).ids, [hamburg, next]);
 assert.deepEqual(JSON.parse(stored), [next, hamburg, berlin]);
-console.log("Verified private selections, shared URLs, edits, merging, Pico visibility and storage fallbacks.");
+console.log("Verified private selections, shared URLs, edits, merging, comparison preference and storage fallbacks.");
 
 const svg = readFileSync("src/components/companion/pico.svg", "utf8");
 for (const joint of ["eyes", "mouth", "slot", "pup", "head", "ear", "jaw", "paw", "fore", "back", "hind", "tail", "store", "beads"]) {

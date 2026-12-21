@@ -4,8 +4,8 @@ import { Font } from "astro:assets";
 import { renderCard } from "astro-cards/runtime";
 import "../styles/global.css";
 import Breadcrumbs from "./Breadcrumbs.astro";
-import CompanionFooter from "./companion/CompanionFooter.astro";
-import ElectionCompanion from "./companion/ElectionCompanion.astro";
+import ComparisonLink from "./comparison/ComparisonLink.astro";
+import ComparisonPreference from "./comparison/ComparisonPreference.astro";
 
 interface Link {
   href: string;
@@ -23,7 +23,6 @@ interface Props {
 const { title, description, links, breadcrumbs } = Astro.props;
 const pageTitle = Astro.url.pathname === "/" ? title : `${title} · Wer hat gewählt?`;
 const ogCard = await renderCard("og", { heading: title });
-const comparison = Astro.slots.has("comparison");
 ---
 
 <!doctype html>
@@ -47,20 +46,19 @@ const comparison = Astro.slots.has("comparison");
     <meta property="og:image:type" content={ogCard.type} />
     <meta property="og:image:alt" content={description} />
     <meta name="twitter:card" content="summary_large_image" />
+    <ComparisonPreference />
     <ClientRouter />
   </head>
   <body>
-    <main class:list={{ comparison }}>
+    <main>
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-      {comparison ? <slot name="comparison" /> : (
-        <>
-          <header>
-            <h1>{title}</h1>
-            <p>{description}</p>
-          </header>
-          <ElectionCompanion />
-        </>
-      )}
+      <header>
+        <h1>{title}</h1>
+        <div class="intro">
+          <p>{description}</p>
+          <ComparisonLink />
+        </div>
+      </header>
       <slot />
       {Astro.slots.has("default") ? null : links && links.length > 0 ? (
         <ul>
@@ -71,14 +69,14 @@ const comparison = Astro.slots.has("comparison");
       ) : (
         <p class="empty">Noch keine Wahljahre verfügbar. Die Wahldaten werden vorbereitet.</p>
       )}
-      <footer><CompanionFooter comparison={comparison} /></footer>
     </main>
   </body>
 </html>
 
 <style>
   main { line-height: 1.55; }
-  .comparison { max-width: 52rem; container: comparison / inline-size; }
+  .intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 1.5rem; }
+  .intro p { max-width: 74ch; text-wrap: pretty; }
   p { max-width: 65ch; margin: 0; color: var(--text-muted); }
   ul { list-style: none; padding: 0; margin: 0; }
   li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--divider); }

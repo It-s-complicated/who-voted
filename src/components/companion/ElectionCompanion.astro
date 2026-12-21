@@ -1,59 +1,43 @@
 ---
-import { getCollection } from "astro:content";
 import type { ElectionData } from "../../data/election";
 import { count, share } from "../../data/comparison";
 import Pico from "./Pico.astro";
 import "./companion.css";
 
-interface Props { election?: ElectionData }
+interface Props { election: ElectionData }
 
 const { election } = Astro.props;
-const current = election && `${election.state.slug}/${election.year}`;
-const catalog = (await getCollection("elections")).map(({ id }) => id);
-const eligible = election && share(election.turnout.voters, election.eligibility.eligible);
-const residents = election && share(election.turnout.voters, election.population.residents);
+const current = `${election.state.slug}/${election.year}`;
+const eligible = share(election.turnout.voters, election.eligibility.eligible);
+const residents = share(election.turnout.voters, election.population.residents);
 ---
 
 <election-companion
+  data-comparison-feature
   data-current={current}
-  data-title={election && `${election.state.name} ${election.year}`}
-  data-catalog={JSON.stringify(catalog)}
+  data-title={`${election.state.name} ${election.year}`}
   hidden
 >
   <section class="shelf" aria-label="Wahlen vergleichen">
     <div class="message">
-      {election && eligible && residents ? (
-        <>
-          <h2>{count.format(election.turnout.voters)} Menschen haben gewählt.</h2>
-          <div class="shares">
-            <p><strong>{eligible.text}</strong> der Wahlberechtigten
-              <span class="meter" aria-hidden="true"><span style={{ width: eligible.width }}></span></span>
-            </p>
-            <p><strong>{residents.text}</strong> aller Einwohner:innen
-              <span class="meter" aria-hidden="true"><span style={{ width: residents.width }}></span></span>
-            </p>
-          </div>
-        </>
-      ) : (
-        <>
-          <h2>Wahlen vergleichen</h2>
-          <p>Wie viele Menschen haben gewählt? Wie viele durften wählen, blieben der Wahl aber fern?</p>
-        </>
-      )}
-    </div>
-    {election && (
-      <div class="actions">
-        <button type="button" class="action" data-add>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          Zum Vergleich
-        </button>
-        <a class="action" href="/vergleich/" data-continue hidden>Zweite Wahl wählen</a>
-        <button type="button" data-replay hidden aria-label="Fang wiederholen" title="Fang wiederholen">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
-        </button>
+      <h2>{count.format(election.turnout.voters)} Menschen haben gewählt.</h2>
+      <div class="shares">
+        <p><strong>{eligible.text}</strong> der Wahlberechtigten
+          <span class="meter" aria-hidden="true"><span style={{ width: eligible.width }}></span></span>
+        </p>
+        <p><strong>{residents.text}</strong> aller Einwohner:innen
+          <span class="meter" aria-hidden="true"><span style={{ width: residents.width }}></span></span>
+        </p>
       </div>
-    )}
-    <a class="collection" data-open href="/vergleich/">
+    </div>
+    <div class="actions">
+      <button type="button" class="action" data-add>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Zum Vergleich
+      </button>
+      <a class="action" href="#vergleich" data-continue hidden>Zweite Wahl wählen</a>
+    </div>
+    <a class="collection" data-open href="#vergleich">
       <Pico />
       <span class="ledge">
         Vergleich <span data-count>0</span>
@@ -68,7 +52,3 @@ const residents = election && share(election.turnout.voters, election.population
   </div>
   <p class="sr-only" role="status" data-announcement></p>
 </election-companion>
-
-<script>
-  import "./companion";
-</script>

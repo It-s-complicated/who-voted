@@ -3,13 +3,15 @@
   <button type="button" role="menuitem" data-format="png">PNG herunterladen</button>
 </div>
 <script>
+import { comparisonSvg } from "./comparison/flow";
+
 const svgNS = "http://www.w3.org/2000/svg";
 
 function chartExport(svg: SVGSVGElement) {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   copy.setAttribute("xmlns", svgNS);
-  copy.setAttribute("width", "720");
-  copy.setAttribute("height", "940");
+  copy.setAttribute("width", String(svg.viewBox.baseVal.width));
+  copy.setAttribute("height", String(svg.viewBox.baseVal.height));
   copy.setAttribute("font-family", "Arial, sans-serif");
   copy.removeAttribute("id");
   const background = document.createElementNS(svgNS, "rect");
@@ -38,8 +40,11 @@ function showChartMenu(x: number, y: number) {
   menu.querySelector("button")?.focus();
 }
 
+const charts = "#election-chart, figure[data-comparing] [data-rows]";
 document.addEventListener("contextmenu", (event) => {
-  const chart = (event.target as Element).closest("#election-chart");
+  const target = event.target as Element;
+  if (target.closest("button, a, select")) return;
+  const chart = target.closest(charts);
   if (!chart) return;
   event.preventDefault();
   showChartMenu(event.clientX, event.clientY);
@@ -50,11 +55,12 @@ document.addEventListener("click", async (event) => {
   if (!button) return;
   const menu = button.closest<HTMLDivElement>("#chart-menu")!;
   menu.hidePopover();
-  const svg = document.querySelector<SVGSVGElement>("#election-chart");
+  const comparison = document.querySelector<HTMLElement>("figure[data-comparing] election-comparison");
+  const svg = comparison ? comparisonSvg(comparison) : document.querySelector<SVGSVGElement>("#election-chart");
   if (!svg) return;
   const format = button.dataset.format;
   const blob = chartExport(svg);
-  const name = `wahlbeteiligung-${svg.dataset.filename}.${format}`;
+  const name = `${comparison ? "wahlvergleich" : "wahlbeteiligung"}-${svg.dataset.filename}.${format}`;
   try {
     if (format === "svg") {
       download(blob, name);
@@ -68,8 +74,10 @@ document.addEventListener("click", async (event) => {
         URL.revokeObjectURL(url);
       }
       const canvas = document.createElement("canvas");
-      canvas.width = 1440;
-      canvas.height = 1880;
+      const { width, height } = svg.viewBox.baseVal;
+      const scale = Math.min(2, 4096 / height);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
       canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
       canvas.toBlob((png) => png ? download(png, name) : alert("PNG konnte nicht erstellt werden."), "image/png");
     }
@@ -79,7 +87,7 @@ document.addEventListener("click", async (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.target instanceof SVGSVGElement && event.target.id === "election-chart" &&
+  if (event.target instanceof Element && event.target.matches(charts) &&
     (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
     event.preventDefault();
     const rect = event.target.getBoundingClientRect();

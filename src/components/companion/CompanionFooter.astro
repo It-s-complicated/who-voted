@@ -1,60 +1,12 @@
----
-interface Props { comparison?: boolean }
----
-
-<pico-preference hidden>
-  <label><input type="checkbox" autocomplete="off" /> Pico anzeigen</label>
-  {!Astro.props.comparison && <a href="/vergleich/">Wahlen vergleichen</a>}
+<div class="comparison-preference" data-comparison-preference hidden>
+  <label><input id="wahlvergleich" type="checkbox" autocomplete="off" /> Wahlvergleich mit Pico</label>
   <span role="status"></span>
-</pico-preference>
-
-<script>
-  import { preferenceKey, readPreference, setPicoHidden } from "./preference";
-
-  class PicoPreference extends HTMLElement {
-    private controller?: AbortController;
-
-    connectedCallback() {
-      if (this.controller) return;
-      this.controller = new AbortController();
-      const { signal } = this.controller;
-      const checkbox = this.querySelector("input")!;
-      const sync = () => {
-        const { hidden, temporary } = readPreference();
-        checkbox.checked = !hidden;
-        document.documentElement.toggleAttribute("data-no-pico", hidden);
-        this.querySelector("span")!.textContent = temporary
-          ? "Die Einstellung gilt nur bis zum Neuladen." : "";
-        document.dispatchEvent(new Event("pico-visibility"));
-      };
-      checkbox.addEventListener("change", () => {
-        setPicoHidden(!checkbox.checked);
-        sync();
-      }, { signal });
-      window.addEventListener("storage", (event) => {
-        if (event.key === preferenceKey || event.key === null) sync();
-      }, { signal });
-      window.addEventListener("pageshow", (event) => {
-        if (event.persisted) sync();
-      }, { signal });
-      sync();
-      this.hidden = false;
-    }
-
-    disconnectedCallback() {
-      this.controller?.abort();
-      this.controller = undefined;
-    }
-  }
-
-  customElements.define("pico-preference", PicoPreference);
-</script>
+</div>
 
 <style>
-  pico-preference:not([hidden]) {
+  .comparison-preference:not([hidden]) {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
     gap: 0 1rem;
     margin-top: 1.5rem;
@@ -63,8 +15,7 @@ interface Props { comparison?: boolean }
     color: var(--text-muted);
     font-size: .88rem;
   }
-  a, label { display: inline-flex; align-items: center; min-height: 2.75rem; }
-  label { gap: .55rem; cursor: pointer; }
+  label { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .55rem; cursor: pointer; }
   input { margin: 0; width: 1.05rem; height: 1.05rem; accent-color: var(--primary); }
   span { flex-basis: 100%; }
 </style>

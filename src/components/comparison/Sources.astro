@@ -15,7 +15,7 @@ const sources = ["results", population.sourceId].map((key) => {
 });
 ---
 
-<section class="evidence" data-source-id={id} hidden>
+<section class="evidence" data-source-id={id}>
   <h3><a href={`/${id}/`}>{state.name} {year}</a></h3>
   <p>
     <time datetime={electionDate}>{format(electionDate)}</time>
@@ -28,7 +28,7 @@ const sources = ["results", population.sourceId].map((key) => {
     <dt>Wahlberechtigt, aber nicht gewählt</dt><dd>{count.format(turnout.nonVoters)}</dd>
     <dt>Nicht wahlberechtigt</dt><dd>{count.format(eligibility.notEligible)}</dd>
   </dl>
-  <p>{population.basis} · Stand <time datetime={population.referenceDate}>{format(population.referenceDate)}</time></p>
+  <p data-population-source>{population.basis} · Stand <time datetime={population.referenceDate}>{format(population.referenceDate)}</time></p>
   {sources.map(({ source, fileType }) => (
     <p>
       <a href={source.url}>{source.id === "results" ? "Wahlergebnis" : "Bevölkerung"} · {source.publisher} ({fileType})</a>

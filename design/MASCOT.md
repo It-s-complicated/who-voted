@@ -1,76 +1,75 @@
 # Comparing elections with Pico
 
-Choose **Zum Vergleich** on an election page. The two percentages above
-the button count the same people against two different groups. **Zweite
-Wahl wählen** opens the saved election and a suggestion. The first choice
-is a previous election in that state, followed by another year there, a
-same-day election, or a nearby election with the same voting age.
+Choose **Zum Vergleich** on an election page. Pico catches a miniature of
+the diagram once the election is saved. The chart offers a second election,
+preferring a previous year in the same state. **Andere Wahl wählen** lets
+the reader choose any available election.
 
-**Vergleich** opens the selection directly from the home page, a state or
-an election. On `/vergleich/`, add another election, replace a row by
-choosing its name or remove it with the × button. With a keyboard, browse
-a closed menu with the arrow keys, press Enter to confirm or Escape to
-cancel. **Zur Wahl** opens the original diagram.
+## In the chart
 
-## Reading the comparison
+With two or more elections, the same figure shows a compact flow for each
+one. The current election stays first. The other rows retain their saved
+order. Choose a row's name to replace it, use × to remove it or add another
+election. When browsing a closed menu with the arrow keys, Enter confirms
+the choice and Escape cancels it.
 
-- **Alle Einwohner:innen** divides voters, eligible non-voters and residents
-  without voting rights by the resident population at its reference date.
-- **Nur Wahlberechtigte** divides voters and eligible non-voters by the
-  eligible population. Both views count people even where each voter can
-  cast multiple votes.
+- **Alle Einwohner:innen** shows the split between eligible and ineligible
+  residents. The eligible group splits into voters and non-voters.
+- **Nur Wahlberechtigte** shows the split between voters and non-voters
+  within the eligible population. Both views count people even where each
+  voter can cast several votes.
 - The summary compares the highest and lowest unrounded shares in percentage
-  points. The rows keep their original order. **Zahlen und Quellen** gives
-  the raw counts, dates, result status, minimum age and sources for each row.
-- A note flags population figures that use different censuses, register data
-  or population updates. This also applies to the eligibility figures shown
-  for a pair of elections in the eligible-voter view.
+  points. Notes flag different minimum ages and population bases.
+  **Zahlen und Quellen** gives the raw counts, dates and sources.
+- **Einzelansicht** returns to the original Sankey. The chart's download
+  menu exports the active view as SVG or PNG.
 
 ## Sharing and storage
 
-**Link kopieren** includes the selected IDs in order and the active basis.
-If clipboard access fails, the page selects the link for manual copying.
-Try `/vergleich/?w=berlin/2023,niedersachsen/2022&basis=wahlberechtigte`.
+**Link kopieren** includes the selected rows, order and basis. If the
+clipboard is unavailable, the page selects the link for manual copying.
+Try `/berlin/2023/?w=berlin/2023,niedersachsen/2022&basis=wahlberechtigte#vergleich`.
 
-A URL with a `w` parameter always opens a separate comparison. Editing it
-updates the URL. **Zur Auswahl hinzufügen** appends missing elections to
-the reader's own selection. **Eigene Auswahl** returns to the saved rows.
-An empty or invalid shared link stays separate, and unavailable IDs are
-ignored with a notice.
+The `w` parameter opens a separate selection. **Zur Auswahl hinzufügen**
+appends missing elections to the reader's saved choices. **Eigene Auswahl**
+shows the current election alongside those choices. Old `/vergleich/` links
+forward to the first available election. The home page and state listings
+show **Wahlen vergleichen** with the saved count when a selection exists.
 
-The browser stores the ordered IDs in `who-voted:collection:v1`. Each
-build looks up the figures locally. Older tabs preserve well-formed IDs from
-newer catalogs. Updates use Web Locks where available and follow changes
-in other tabs. If storage is blocked, the page warns that local changes
-last only until a reload. Without JavaScript the individual diagrams,
-tables and source links are still available.
+The browser stores ordered IDs in `who-voted:collection:v1`. Every build
+looks up its own figures and preserves well-formed IDs from newer catalogs.
+Changes use Web Locks where available and follow changes in other tabs.
+When storage is blocked, the page warns that local changes last only until
+reload. Without JavaScript the original diagram, table and sources remain
+available.
 
-## Optional motion
+## One setting
 
-**Pico anzeigen** in the footer controls only the illustration and its
-replay button. The preference uses `who-voted:wahlhund:v1`. The value
-`none` keeps Pico hidden. All other values show him.
+**Wahlvergleich mit Pico** in the footer of any election page turns Pico,
+the chart comparison and shortcuts on or off together. Turning it off
+preserves the saved elections. The original `who-voted:wahlhund:v1` value
+`none` keeps the feature off across visits. A direct shared link respects
+the setting and points to the footer switch.
 
-The selection is saved before Pico catches a miniature of the actual
-diagram. The card follows a shorter path in narrow layouts. Up to three
-slips represent the selection and the counter shows its full size.
-**Fang wiederholen** replays the catch. With reduced motion the count and
-slips update immediately, Pico stays still and replay is hidden.
+Pico appears only on election pages. The catch runs once per save. The
+counter shows the full selection and up to three slips appear in the box.
+With reduced motion Pico stays still and the slips update immediately.
 
 ## Verification
 
 Run `pnpm test`, then `pnpm preview`. Check the following on desktop and a phone.
 
-1. Save Berlin 2026. Confirm that Berlin 2023 is suggested. Accept it and
-   check the different voting ages and the preliminary result label.
-2. Open `/vergleich/?w=berlin/2023,niedersachsen/2022`. Niedersachsen leads
-   by 3.7 percentage points among residents. Switch to eligible voters and
-   confirm that Berlin leads by 2.6 points.
-3. Copy the link, edit a row, go back to the saved selection and reopen
-   the copied link. Verify the original order and basis. Merge and confirm
-   that Berlin 2023 appears only once.
-4. Hide Pico and reload. Add another election and check the comparison
-   in a second tab. Repeat with storage blocked and with reduced motion.
+1. Open Berlin 2026 from the home page. Save it and accept the suggested
+   Berlin 2023 election. Check the different voting ages and the preliminary
+   result label. Return to the single election without leaving the page.
+2. Open the example link. Berlin leads by 2.6 percentage points among
+   eligible voters. Switch to residents and confirm that Niedersachsen
+   leads by 3.7 points.
+3. Edit the shared rows, copy a link and reopen it in a second tab. Check
+   that the saved selection changes only after an explicit import.
+4. Switch off **Wahlvergleich mit Pico** in an election footer. Check that
+   the original diagram remains and the saved shortcut disappears from
+   the home page. Re-enable it and confirm that the saved rows return.
 5. Compare Sachsen-Anhalt 2021 and 2026 and check the warning about the
-   2011 and 2022 censuses. Add a third row and double-click the first ×.
-   Only the first election should disappear.
+   2011 and 2022 censuses. Add a third row and double-click its ×. Only
+   that election should disappear.

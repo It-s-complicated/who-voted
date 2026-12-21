@@ -1,22 +1,12 @@
 ---
 import artwork from "./pico.svg?raw";
-import { preferenceKey } from "./preference";
 ---
 
-<!-- Reserve the correct layout before the client module loads. -->
-<script is:inline define:vars={{ preferenceKey }}>
-  try {
-    document.documentElement.toggleAttribute("data-no-pico", localStorage.getItem(preferenceKey) === "none");
-  } catch {
-    // The preference controller also supports storage-free client navigation.
-  }
-</script>
-<span class="artwork" data-pico aria-hidden="true" set:html={artwork} />
+<span class="artwork" data-pico data-comparison-feature aria-hidden="true" set:html={artwork} />
 
 <style>
   .artwork { display: block; aspect-ratio: 280/164; pointer-events: none; }
   .artwork :global(svg) { display: block; width: 100%; overflow: visible; }
   .artwork :global([data-slip]) { display: none; }
-  :global(html[data-no-pico]) .artwork { display: none; }
   @media (scripting: none) { .artwork { display: none; } }
 </style>

@@ -50,11 +50,8 @@ election-companion {
     grid-area: actions;
     align-self: start;
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: .35rem .55rem;
   }
-  & .action, & [data-replay] {
+  & .action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -71,15 +68,6 @@ election-companion {
     text-decoration: none;
   }
   & .action:hover { background: var(--primary); border-color: var(--primary); }
-  & [data-replay] {
-    border: 1px solid #c8bfb4;
-    border-radius: 50%;
-    width: 2.75rem;
-    padding: 0;
-    color: var(--ink);
-    background: transparent;
-  }
-  & [data-replay]:hover { color: var(--primary); border-color: currentColor; }
   & button > svg, & .ledge svg {
     width: 1.15rem;
     height: 1.15rem;
@@ -118,13 +106,6 @@ election-companion {
     padding: 0 .25rem;
     font-size: .8rem;
   }
-  &:not([data-current]) .shelf {
-    grid-template-columns: minmax(0, 1fr) clamp(7.7rem, 16vw, 9rem);
-    grid-template-areas: "message dog";
-    padding-block: .45rem;
-  }
-  &:not([data-current]) .message h2 { font-size: clamp(1.1rem, 2.5vw, 1.4rem); }
-  &:not([data-current]) .message { align-self: center; }
   & .storage-warning { margin: .55rem 0; font-size: .85rem; color: var(--text-muted); }
   & .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   & .flight {
@@ -158,8 +139,7 @@ election-companion {
       grid-template-columns: minmax(0, 1fr) clamp(7.7rem, 37vw, 10rem);
       grid-template-areas: "message message" "actions dog";
     }
-    & .message p { font-size: .86rem; }
-    & .actions { align-self: center; gap: .4rem; }
+    & .actions { align-self: center; }
     & .action { font-size: .85rem; padding: .6rem; }
     & .collection { font-size: .84rem; }
     & .ledge { gap: .25rem; }
@@ -170,17 +150,7 @@ election-companion {
   }
   @container companion (width < 18.5rem) {
     & .shelf { grid-template-columns: minmax(0, 1fr); grid-template-areas: "message" "actions" "dog"; }
-    &:not([data-current]) .shelf { grid-template-columns: minmax(0, 1fr); grid-template-areas: "message" "dog"; }
     & .collection { width: min(100%, 10rem); justify-self: center; }
     & .shares { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    & [data-replay] { display: none; }
-  }
-}
-
-html[data-no-pico] election-companion {
-  & [data-replay] { display: none; }
-  & .ledge { border-top: none; }
-  & .shelf { padding-block: 1rem; }
 }

@@ -4,6 +4,7 @@ import { Font } from "astro:assets";
 import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import ElectionChart from "../../components/ElectionChart.astro";
+import ComparisonPreference from "../../components/comparison/ComparisonPreference.astro";
 import CompanionFooter from "../../components/companion/CompanionFooter.astro";
 import ElectionCompanion from "../../components/companion/ElectionCompanion.astro";
 import type { DiagramNode, DiagramLink } from "../../data/chart";
@@ -392,6 +393,7 @@ const tableRows = [
       content={`Sankey-Diagramm der Wahlbeteiligung und Zweitstimmenverteilung in ${state.name} ${Astro.params.year}`}
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <ComparisonPreference />
     <ClientRouter />
   </head>
   <body>
@@ -436,7 +438,7 @@ const tableRows = [
         <span>Bevölkerungsstand: {populationDate}</span>
       </section>
 
-      <figure>
+      <figure id="vergleich">
         <ElectionChart
           data={data}
           stateName={state.name}

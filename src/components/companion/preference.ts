@@ -1,25 +1,25 @@
 export const preferenceKey = "who-voted:wahlhund:v1";
 
-// Preserve the opt-out from the earlier picker. Any old dog name means Pico.
-let hidden = false;
+// Preserve the opt-out from the earlier picker. The comparison and Pico share one setting.
+let enabled = true;
 let temporary = false;
 
 export function readPreference() {
   if (!temporary) {
     try {
-      hidden = localStorage.getItem(preferenceKey) === "none";
+      enabled = localStorage.getItem(preferenceKey) !== "none";
     } catch {
       temporary = true;
     }
   }
-  return { hidden, temporary };
+  return { enabled, temporary };
 }
 
-export function setPicoHidden(value: boolean) {
-  hidden = value;
+export function setComparisonEnabled(value: boolean) {
+  enabled = value;
   if (!temporary) {
     try {
-      localStorage.setItem(preferenceKey, hidden ? "none" : "pico");
+      localStorage.setItem(preferenceKey, enabled ? "pico" : "none");
     } catch {
       temporary = true;
     }
