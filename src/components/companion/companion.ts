@@ -119,13 +119,15 @@ class ElectionCompanion extends HTMLElement {
       return;
     }
     if (button.matches("[data-prev], [data-next]")) {
+      this.motion?.stop();
       const steps = Array.from(this.querySelectorAll<HTMLElement>("[data-step]"));
       const active = steps.findIndex((step) => step.getAttribute("aria-hidden") === "false");
       const direction = button.hasAttribute("data-next") ? 1 : -1;
       const next = (active + direction + steps.length) % steps.length;
       steps[active].setAttribute("aria-hidden", "true");
       steps[next].setAttribute("aria-hidden", "false");
-      this.announce(steps[next].textContent!.trim());
+      const [position, question, answer] = steps[next].children;
+      this.announce(`${position.textContent}. ${question.textContent} ${answer.textContent}`);
       this.querySelector("[data-page]")!.textContent = `${next + 1} / ${steps.length}`;
       return;
     }
