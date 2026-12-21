@@ -26,7 +26,7 @@ const title = "Wahlen vergleichen";
 
   <election-comparison data-catalog={JSON.stringify(catalog)} hidden>
     <div class="shared" data-shared hidden>
-      <p>Geteilter Vergleich · Deine Auswahl bleibt unverändert.</p>
+      <p role="status" data-shared-note></p>
       <button type="button" data-merge>Zur Auswahl hinzufügen</button>
       <a href="/vergleich/" data-own>Eigene Auswahl</a>
     </div>

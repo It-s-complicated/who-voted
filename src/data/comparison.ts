@@ -51,16 +51,18 @@ export function comparisonSummary(items: Entry[], basis: Basis) {
   const high = sorted[0], low = sorted[sorted.length - 1];
   const difference = 100 * (ratio(high) - ratio(low));
   const noun = basis === "residents" ? "Der Anteil der Wählenden an der Bevölkerung" : "Die Wahlbeteiligung";
-  const label = (item: Entry) => items.some((other) => other !== item && other.state === item.state)
-    ? title(item) : item.state;
+  const place = (item: Entry) => {
+    const showYear = items.some((other) => other !== item && other.state === item.state);
+    return `${item.state === "Saarland" ? "im" : "in"} ${showYear ? title(item) : item.state}`;
+  };
   const rounded = decimal.format(difference);
   const sameState = high.state === low.state;
   const statement = difference < .1
     ? { before: `${noun} unterscheidet sich um `, gap: "weniger als 0,1 Prozentpunkte", after: "." }
     : {
-      before: `${noun} lag in ${label(high)} um `,
+      before: `${noun} lag ${place(high)} um `,
       gap: `${rounded} ${rounded === "1,0" ? "Prozentpunkt" : "Prozentpunkte"}`,
-      after: sameState ? ` höher als ${low.year}.` : ` höher als in ${label(low)}.`,
+      after: sameState ? ` höher als ${low.year}.` : ` höher als ${place(low)}.`,
     };
   let context = "";
   if (items.length === 2) {
@@ -68,7 +70,7 @@ export function comparisonSummary(items: Entry[], basis: Basis) {
     const eligible = (item: Entry) => share(item.eligible, item.residents).text;
     context = sameState
       ? `Wahlberechtigt waren ${a.year} ${eligible(a)} der Bevölkerung und ${b.year} ${eligible(b)}.`
-      : `Wahlberechtigt waren ${eligible(a)} der Bevölkerung in ${a.state} und ${eligible(b)} in ${b.state}.`;
+      : `Wahlberechtigt waren ${eligible(a)} der Bevölkerung ${place(a)} und ${eligible(b)} ${place(b)}.`;
   }
   return { ...statement, context, differentAges: items.some((item) => item.age !== high.age) };
 }

@@ -156,6 +156,21 @@ assert.deepEqual(pair.map((item) => item.id), [berlin, "niedersachsen/2022"]);
 assert.equal(comparisonSummary([find(next), ...pair], "eligible").differentAges, true);
 assert.equal(comparisonSummary([find(berlin)], "eligible"), null);
 assert.equal(share(0, 0).text, "–");
+assert.match(comparisonSummary([find("saarland/2022"), find(berlin)], "residents").context, /im Saarland/);
+// Check every pair against the exact difference in raw counts. The displayed
+// gap and the age warning must be independent of which row was added first.
+for (const [i, a] of catalog.entries()) {
+  for (const b of catalog.slice(i + 1)) {
+    for (const basis of ["residents", "eligible"]) {
+      const gap = 100 * Math.abs(a.voters * b[basis] - b.voters * a[basis]) / (a[basis] * b[basis]);
+      const summary = comparisonSummary([a, b], basis);
+      assert.equal(summary.differentAges, a.age !== b.age);
+      assert.equal(summary.gap, comparisonSummary([b, a], basis).gap);
+      if (gap < 0.1) assert.equal(summary.gap, "weniger als 0,1 Prozentpunkte");
+      else assert.equal(summary.gap.split(" ")[0], gap.toFixed(1).replace(".", ","));
+    }
+  }
+}
 // Use the underlying fractions, including when subtracting the labels would give 1.1.
 const sample = [5049, 5151].map((voters, i) => ({ ...pair[i], voters, eligible: 10000 }));
 assert.equal(comparisonSummary(sample, "eligible").gap, "1,0 Prozentpunkt");

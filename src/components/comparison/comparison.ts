@@ -109,9 +109,15 @@ class ElectionComparison extends HTMLElement {
 
     function syncSaved() {
       const { ids, temporary } = readCollection(allowed);
-      if (!state.shared) state.ids = ids;
-      merge.hidden = state.ids.every((id) => ids.includes(id));
-      own.href = comparisonPath(null, state.basis);
+      if (state.shared) {
+        merge.hidden = state.ids.every((id) => ids.includes(id));
+        get("[data-shared-note]").textContent = merge.hidden && state.ids.length
+          ? "Geteilter Vergleich · Alle gezeigten Wahlen sind in deiner Auswahl."
+          : "Geteilter Vergleich · Deine Auswahl bleibt unverändert.";
+        own.href = comparisonPath(null, state.basis);
+      } else {
+        state.ids = ids;
+      }
       get("[data-storage]").textContent = temporary
         ? "Die eigene Auswahl bleibt nur bis zum Neuladen erhalten."
         : state.shared ? "" : "Deine Auswahl wird in diesem Browser gespeichert.";
@@ -199,7 +205,6 @@ class ElectionComparison extends HTMLElement {
       await changeCollection({ type: "merge", ids: state.ids }, allowed);
       if (signal.aborted) return;
       syncSaved();
-      feedback.textContent = "Zur eigenen Auswahl hinzugefügt.";
       own.focus({ preventScroll: true });
     }, { signal });
 

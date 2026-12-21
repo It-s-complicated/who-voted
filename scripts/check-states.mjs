@@ -57,10 +57,17 @@ for (const [slug, state] of Object.entries(states)) {
     assert.equal(data.year, year);
     const section = evidence.get(`${slug}/${year}`);
     assert.ok(section?.includes(data.population.referenceDate) && section.includes(data.electionDate), `${slug}/${year}: reference dates`);
+    assert.ok(section.includes(`Wahlalter ab ${data.votingAge} Jahren`), `${slug}/${year}: minimum voting age`);
+    assert.ok(section.includes(data.resultStatus === 'preliminary' ? 'Vorläufiges Ergebnis' : 'Endgültiges Ergebnis'));
+    if (slug === 'nordrhein-westfalen' && year === 2022) assert.ok(section.includes('(TXT)'), 'published file type');
     for (const id of ['results', data.population.sourceId]) {
       const source = data.sources.find((source) => source.id === id);
       assert.ok(section.includes(source.url.replaceAll('&', '&amp;')), `${slug}/${year}: ${id} source URL`);
       assert.ok(section.includes(source.publisher), `${slug}/${year}: ${id} publisher`);
+      if (source.retrievedAt) {
+        const retrieved = new Date(source.retrievedAt).toLocaleDateString('de-DE', { dateStyle: 'long', timeZone: 'UTC' });
+        assert.ok(section.includes(`abgerufen am ${retrieved}`), `${slug}/${year}: ${id} retrieval`);
+      }
     }
     for (const number of [data.population.residents, data.eligibility.eligible, data.eligibility.notEligible, data.turnout.voters, data.turnout.nonVoters]) {
       assert.ok(section.includes(number.toLocaleString('de-DE')), `${slug}/${year}: raw counts`);
