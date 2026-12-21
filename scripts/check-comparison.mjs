@@ -1,29 +1,30 @@
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import {
-  parseCollection, readingGuide, referenceGap, relatedElections, sourceGuide, turnoutStats,
+  readingGuide, referenceGap, relatedElections, sourceGuide, turnoutStats,
 } from "../src/data/comparison.ts";
-import { changeCollection, readCollection, storageKey } from "../src/components/companion/collection.ts";
+import {
+  changeCollection, parseCollection, readCollection, storageKey,
+} from "../src/components/companion/collection.ts";
 import {
   dogs, parseChoice, preferenceKey, readPreference, savePreference,
 } from "../src/components/companion/preference.ts";
 import { profiles } from "../src/components/companion/profiles.ts";
 
 const allowed = new Set(["berlin/2023", "berlin/2026", "hamburg/2025"]);
-assert.deepEqual(parseCollection(null, allowed), []);
-assert.deepEqual(parseCollection("[]", allowed), []);
+assert.deepEqual(parseCollection(null), []);
+assert.deepEqual(parseCollection("[]"), []);
 assert.deepEqual(
-  parseCollection(JSON.stringify(["berlin/2023", "berlin/2023", "hamburg/2025", "berlin/2026"]), allowed),
+  parseCollection(JSON.stringify(["berlin/2023", "berlin/2023", "hamburg/2025", "berlin/2026"])),
   ["berlin/2023", "hamburg/2025", "berlin/2026"],
 );
 assert.deepEqual(
-  parseCollection(JSON.stringify([null, 2023, {}, "missing/2020", "//example.com", "<script>", "berlin/2023"]), allowed),
+  parseCollection(JSON.stringify([null, 2023, {}, "bad/year", "../2020", "//example.com", "<script>", "berlin/2023"])),
   ["berlin/2023"],
 );
 for (const invalid of ["{", "null", "{}", '"berlin/2023"', "123"]) {
-  assert.throws(() => parseCollection(invalid, allowed));
+  assert.throws(() => parseCollection(invalid));
 }
-assert.deepEqual(parseCollection('["berlin/2023"]', new Set()), []);
 console.log("Verified collection parsing, deduplication, order, stale IDs, and untrusted storage.");
 
 assert.notEqual(storageKey, preferenceKey);
@@ -61,9 +62,14 @@ preference = "fritz";
 assert.equal(readPreference().choice, "fritz");
 preference = null;
 assert.equal(readPreference().choice, "pico");
-// Another tab saved a second election before this tab wrote again.
-stored = JSON.stringify(["berlin/2023", "hamburg/2025"]);
+// A newer build can save elections unknown to the current page.
+stored = JSON.stringify(["berlin/2023", "sachsen-anhalt/2031", "hamburg/2025"]);
+assert.deepEqual(readCollection(allowed).ids, ["berlin/2023", "hamburg/2025"]);
 await changeCollection("berlin/2023", false, allowed);
+assert.deepEqual(JSON.parse(stored), ["sachsen-anhalt/2031", "hamburg/2025"]);
+const newer = new Set([...allowed, "sachsen-anhalt/2031"]);
+assert.deepEqual(readCollection(newer).ids, ["sachsen-anhalt/2031", "hamburg/2025"]);
+await changeCollection("sachsen-anhalt/2031", false, newer);
 assert.deepEqual(JSON.parse(stored), ["hamburg/2025"]);
 writable = false;
 savePreference("none");
@@ -123,6 +129,8 @@ assert.deepEqual(relatedElections(berlin.data, catalog).slice(0, 2).map(({ id })
 console.log("Verified election relationships, priority, order and unique destinations.");
 
 for (const { data } of catalog) {
+  const id = `${data.state.slug}/${data.year}`;
+  assert.deepEqual(parseCollection(JSON.stringify([id])), [id]);
   const stats = turnoutStats(data);
   assert.equal(stats.voters, data.turnout.voters.toLocaleString("de-DE"));
   for (const [result, total] of [[stats.eligible, data.eligibility.eligible], [stats.residents, data.population.residents]]) {

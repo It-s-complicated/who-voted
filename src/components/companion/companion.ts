@@ -80,7 +80,8 @@ class ElectionCompanion extends HTMLElement {
   private refresh = () => {
     const { ids, temporary } = readCollection(this.allowed);
     const saved = ids.map((id) => this.entries.get(id)!);
-    const active = this.current && ids.includes(this.current.id);
+    const current = this.current;
+    const active = current && ids.includes(current.id);
     const dog = this.dataset.dog;
     const unit = saved.length === 1 ? "Wahl" : "Wahlen";
     const label = `Sammlung ${saved.length} ${unit} – öffnen`;
@@ -99,16 +100,19 @@ class ElectionCompanion extends HTMLElement {
     this.querySelector("[data-storage]")!.textContent = temporary
       ? temporaryNote : "Nur in diesem Browser gespeichert. Ohne Anmeldung.";
     const footerSave = this.footer.querySelector<HTMLButtonElement>("[data-footer-save]")!;
-    footerSave.hidden = dog !== "none" || !this.current;
+    footerSave.hidden = dog !== "none" || !current;
     footerSave.textContent = active ? "Gesammelt" : "Wahl sammeln";
     footerSave.dataset.saved = String(!!active);
+    const savedLabel = active ? `Gesammelt – ${current.title} in der Sammlung öffnen` : null;
+    if (savedLabel) footerSave.setAttribute("aria-label", savedLabel);
+    else footerSave.removeAttribute("aria-label");
     const add = this.querySelector<HTMLButtonElement>("[data-add]");
     if (add) {
       add.dataset.saved = String(active);
       const removable = active && dog === "kalle";
       add.querySelector("span")!.textContent = removable ? "Entfernen" : active ? "Gesammelt" : "Wahl sammeln";
       if (removable) add.setAttribute("aria-label", "Entfernen – diese Wahl aus der Sammlung nehmen");
-      else if (active) add.setAttribute("aria-label", `Gesammelt – ${this.current!.title} in der Sammlung öffnen`);
+      else if (savedLabel) add.setAttribute("aria-label", savedLabel);
       else add.removeAttribute("aria-label");
       const replay = this.querySelector<HTMLButtonElement>("[data-replay]")!;
       if (!active && document.activeElement === replay) add.focus();

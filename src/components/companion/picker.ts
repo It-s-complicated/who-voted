@@ -64,9 +64,9 @@ export function setupPicker(footer: HTMLElement, select: Select, signal: AbortSi
     }
   }
 
-  button.addEventListener("click", (event) => {
-    expand(!!options.hidden);
-    if (!options.hidden && event.detail === 0) options.querySelector<HTMLInputElement>(":checked")?.focus();
+  button.addEventListener("click", () => {
+    expand(options.hasAttribute("hidden"));
+    if (!options.hidden) options.querySelector<HTMLInputElement>(":checked")?.focus();
   }, { signal });
   footer.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !options.hidden) {
@@ -90,7 +90,12 @@ export function setupPicker(footer: HTMLElement, select: Select, signal: AbortSi
     stop();
   }, { once: true });
 
+  // Astro connects the replacement elements before updating location.
+  const openFromLink = () => {
+    if (location.hash === `#${footer.id}`) expand(true);
+  };
+  document.addEventListener("astro:page-load", openFromLink, { signal });
+  window.addEventListener("hashchange", openFromLink, { signal });
   apply(readPreference());
   footer.hidden = false;
-  if (location.hash === "#wahlhund-auswahl") expand(true);
 }

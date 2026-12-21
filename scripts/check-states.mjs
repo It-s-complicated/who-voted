@@ -6,7 +6,8 @@ import { dogs } from '../src/components/companion/preference.ts';
 function checkCompanion(html, route) {
   const footer = html.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)?.[1];
   assert.ok(footer?.includes('data-companion-footer'), `${route}: companion selector inside the footer`);
-  assert.deepEqual([...footer.matchAll(/data-choice="([^"]+)"/g)].map((match) => match[1]),
+  assert.ok(footer.includes('id="wahlhund-auswahl"'), `${route}: direct link to the picker`);
+  assert.deepEqual([...footer.matchAll(/<input\b[^>]*type="radio"[^>]*name="wahlhund"[^>]*value="([^"]+)"/g)].map((match) => match[1]),
     [...dogs, 'none'], `${route}: five dogs and the option to hide them`);
   assert.ok(html.includes('data-dog="pico"'), `${route}: default companion`);
   assert.equal(html.match(/<election-companion\b/g)?.length, 1, `${route}: one companion`);

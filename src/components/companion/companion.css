@@ -7,6 +7,7 @@ election-companion {
   &[data-dog="juno"] { --shelf: #edf3e6; --muted: #3b4931; --rule: #b2bfa4; }
   &[data-dog="fritz"] { --shelf: #f7efe7; --muted: #544639; --rule: #c9b8a7; }
   display: block;
+  container: companion / inline-size;
   position: relative;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -231,10 +232,10 @@ election-companion {
     & .pages, & .next-trail { grid-area: next; align-self: start; min-height: 2.65rem; }
   }
   /* Leave room for long election names when restoring Juno's save button. */
-  @media (min-width: 42.01rem) and (max-width: 54rem) {
+  @container companion (40rem < width <= 52rem) {
     &[data-dog="juno"] .actions { min-height: 3.5rem; }
   }
-  @media (max-width: 24rem) {
+  @container companion (width <= 23rem) {
     &[data-dog="juno"] .actions { min-height: 4.3rem; }
   }
 
@@ -252,11 +253,11 @@ election-companion {
   & .message details p { font-size: .85rem; padding: .6rem 0; border-top: 1px solid var(--rule); }
   &[data-dog="fritz"] .shelf:has(details[open]) { padding-block: 1.25rem; }
 
-  @media (max-width: 54rem) {
+  @container companion (width <= 52rem) {
     & .compare-hint { display: none; }
     & .shares strong { display: block; }
   }
-  @media (max-width: 42rem) {
+  @container companion (width <= 40rem) {
     & .shelf {
       grid-template-columns: minmax(0, 1fr) clamp(7.7rem, 37vw, 10rem);
       gap: .7rem .45rem;
@@ -292,13 +293,34 @@ election-companion {
     & .shares { gap: .75rem; }
     & .shares strong { font-size: 1.06rem; }
   }
-  @media (max-width: 23rem) {
+  @container companion (width <= 22rem) {
     &[data-current][data-dog="kalle"] {
       & .shelf { grid-template-areas: "message message" "actions dog"; }
       & .message h2 { max-width: 11em; }
       & [data-recent] { min-height: 2lh; }
       & .actions { align-self: center; }
     }
+  }
+
+  /* With enlarged text, give the controls a full line above the artwork. */
+  @container companion (width < 18.5rem) {
+    &[data-dog] .shelf, &[data-current][data-dog] .shelf {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "message" "actions" "dog";
+      gap: .55rem;
+    }
+    &:not([data-current]) .message { grid-row: message; }
+    &[data-current]:is([data-dog="lotte"], [data-dog="juno"]) .shelf {
+      grid-template-areas: "guide" "next" "actions" "dog";
+    }
+    & .collection { max-width: 10rem; justify-self: center; }
+    & .ledge { flex-wrap: wrap; }
+    & .pages { gap: .25rem; max-width: 100%; }
+    & .actions [data-add] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+    & .shares { grid-template-columns: minmax(0, 1fr); }
+    & dialog { padding: .6rem; width: calc(100% - .6rem); overflow-wrap: anywhere; }
+    & .dialog-heading { gap: .25rem; }
+    & .dialog-heading h2 { min-width: 0; }
   }
 
   /* Only the selected tool enters the layout or the accessibility tree. */

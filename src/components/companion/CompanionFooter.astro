@@ -64,6 +64,7 @@ const options: Choice[] = [...dogs, "none"];
 
 <style>
   .companion-footer {
+    container: dog-picker / inline-size;
     margin-top: 1.45rem;
     scroll-margin-block: 1.5rem;
     padding-top: .8rem;
@@ -148,14 +149,14 @@ const options: Choice[] = [...dogs, "none"];
   .preference a { color: var(--ink); font-weight: 600; }
   .preference a:hover { color: var(--primary); }
   .sr-only, legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  @media (min-width: 60rem) and (max-width: 66rem) {
+  @container dog-picker (58rem < width <= 64rem) {
     label { padding-inline: .25rem; column-gap: .35rem; }
     label strong { font-size: 1rem; }
   }
-  @media (max-width: 60rem) {
+  @container dog-picker (width <= 58rem) {
     .options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-  @media (max-width: 33rem) {
+  @container dog-picker (width <= 32rem) {
     .toolbar { gap: .5rem; }
     .shortcuts { gap: .2rem .7rem; }
     .picker { gap: .4rem; min-height: 2.95rem; }
@@ -176,8 +177,19 @@ const options: Choice[] = [...dogs, "none"];
     label strong { grid-area: name; }
     .job { grid-area: job; text-wrap: wrap; }
   }
-  @media (max-width: 22rem) {
+  @container dog-picker (width <= 21rem) {
     .shortcuts { gap: .5rem; }
     [data-footer-open] svg { display: none; }
+  }
+  @container dog-picker (width < 17rem) {
+    label {
+      grid-template-columns: minmax(0, 1fr) 1rem;
+      grid-template-areas: "portrait radio" "name name" "job job";
+      overflow-wrap: anywhere;
+      gap: .2rem;
+    }
+    label .portrait { width: 4.5rem; }
+    .picker .portrait { width: 3rem; }
+    .shortcuts { max-width: 100%; }
   }
 </style>

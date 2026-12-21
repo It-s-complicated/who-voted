@@ -26,8 +26,8 @@ The browser stores only the following values.
 - `who-voted:wahlhund:v1` holds a dog ID or `none`. Missing or unknown values
   fall back to Pico.
 - `who-voted:collection:v1` holds an ordered, deduplicated list of election IDs.
-  The current catalog supplies names, links and numbers. An election that is
-  absent from that catalog is ignored.
+  The current catalog supplies names, links and numbers. A tab with an older
+  catalog keeps well-formed IDs it cannot display so other tabs can use them.
 
 Both settings follow the reader across pages and tabs on the same origin.
 Collection writes use Web Locks when available. If storage access fails, the

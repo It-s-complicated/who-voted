@@ -1,13 +1,5 @@
 import type { ElectionData } from "./election";
 
-/** Stored IDs are untrusted; labels and links always come from the current catalog. */
-export function parseCollection(raw: string | null, allowed: ReadonlySet<string>): string[] {
-  if (raw === null) return [];
-  const value: unknown = JSON.parse(raw);
-  if (!Array.isArray(value)) throw new TypeError("Collection must be an array");
-  return [...new Set(value.filter((id): id is string => typeof id === "string" && allowed.has(id)))];
-}
-
 const number = new Intl.NumberFormat("de-DE");
 const fullDate = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
 const percent = new Intl.NumberFormat("de-DE", {
@@ -56,7 +48,6 @@ export function readingGuide(data: ElectionData) {
 }
 
 interface Entry { id: string; data: ElectionData }
-
 
 // Prefer another year in this state, then a shared election day, then a shared
 // minimum age. Show each election once, with the most specific connection.
