@@ -8,6 +8,10 @@ pnpm data:download # only when refreshing official sources
 pnpm dev
 ```
 
+`pnpm check` generates Astro's types, then runs TypeScript 7 with
+`@astrojs/ts-content-mapper` to check `.astro` components and their scripts.
+The `--runExternalCode` flag lets TypeScript run this mapper.
+
 `pnpm data:build` regenerates and validates the committed JSON datasets under
 `public/data/`. `pnpm data:download <state>/<year> …` refreshes official source
 files; without arguments it downloads every state. The data step requires Node.js
