@@ -1,0 +1,39 @@
+---
+import type { ElectionData } from "../../data/election";
+import { count } from "../../data/comparison";
+
+interface Props { id: string; election: ElectionData }
+const { id, election } = Astro.props;
+const { state, year, electionDate, population, eligibility, turnout, resultStatus, votingAge } = election;
+const date = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeZone: "UTC" });
+const format = (iso: string) => date.format(new Date(iso));
+const sources = ["results", population.sourceId].map((key) => {
+  const item = election.sources.find((source) => source.id === key)!;
+  // The downloaded file may have a different extension from the published URL.
+  const extension = new URL(item.url).pathname.match(/[.]([a-z0-9]+)$/i)?.[1] ?? item.file.split(".").at(-1)!;
+  return { source: item, fileType: extension.toUpperCase() };
+});
+---
+
+<section class="evidence" data-source-id={id}>
+  <h3><a href={`/${id}/`}>{state.name} {year}</a></h3>
+  <p>
+    <time datetime={electionDate}>{format(electionDate)}</time>
+    {` · ${resultStatus === "preliminary" ? "Vorläufiges Ergebnis" : "Endgültiges Ergebnis"} · Wahlalter ab ${votingAge} Jahren`}
+  </p>
+  <dl>
+    <dt>Einwohner:innen</dt><dd>{count.format(population.residents)}</dd>
+    <dt>Wahlberechtigt</dt><dd>{count.format(eligibility.eligible)}</dd>
+    <dt>Gewählt</dt><dd>{count.format(turnout.voters)}</dd>
+    <dt>Wahlberechtigt, aber nicht gewählt</dt><dd>{count.format(turnout.nonVoters)}</dd>
+    <dt>Nicht wahlberechtigt</dt><dd>{count.format(eligibility.notEligible)}</dd>
+  </dl>
+  <p data-population-source>{population.basis} · Stand <time datetime={population.referenceDate}>{format(population.referenceDate)}</time></p>
+  {sources.map(({ source, fileType }) => (
+    <p>
+      <a href={source.url}>{source.id === "results" ? "Wahlergebnis" : "Bevölkerung"} · {source.publisher} ({fileType})</a>
+      {typeof source.retrievedAt === "string" && ` (abgerufen am ${format(source.retrievedAt)})`}
+      {source.location && <small>{source.location}</small>}
+    </p>
+  ))}
+</section>

@@ -1,0 +1,49 @@
+---
+import { preferenceKey } from "../companion/preference";
+---
+
+<!-- Reserve space for the comparison only when the reader has it enabled. -->
+<script is:inline define:vars={{ preferenceKey }}>
+  try {
+    document.documentElement.toggleAttribute("data-comparison-off", localStorage.getItem(preferenceKey) === "none");
+  } catch {
+    // When storage is blocked the client keeps the setting in memory.
+  }
+</script>
+
+<script>
+  import { preferenceKey, readPreference, setComparisonEnabled } from "../companion/preference";
+
+  function sync() {
+    const { enabled, temporary } = readPreference();
+    document.documentElement.toggleAttribute("data-comparison-off", !enabled);
+    document.dispatchEvent(new Event("comparison-visibility"));
+    const preference = document.querySelector<HTMLElement>("[data-comparison-preference]");
+    if (preference) {
+      preference.querySelector("input")!.checked = enabled;
+      preference.querySelector("span")!.textContent = temporary
+        ? "Die Einstellung gilt nur bis zum Neuladen." : "";
+      preference.hidden = false;
+    }
+  }
+
+  document.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement && input.closest("[data-comparison-preference]"))) return;
+    setComparisonEnabled(input.checked);
+    sync();
+  });
+  document.addEventListener("astro:after-swap", sync);
+  window.addEventListener("storage", (event) => {
+    if (event.key === preferenceKey || event.key === null) sync();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) sync();
+  });
+  sync();
+</script>
+
+<style is:global>
+  html[data-comparison-off] [data-comparison-feature],
+  html:not([data-comparison-off]) [data-comparison-disabled] { display: none !important; }
+</style>

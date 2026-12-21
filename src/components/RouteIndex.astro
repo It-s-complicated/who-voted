@@ -4,6 +4,8 @@ import { Font } from "astro:assets";
 import { renderCard } from "astro-cards/runtime";
 import "../styles/global.css";
 import Breadcrumbs from "./Breadcrumbs.astro";
+import ComparisonLink from "./comparison/ComparisonLink.astro";
+import ComparisonPreference from "./comparison/ComparisonPreference.astro";
 
 interface Link {
   href: string;
@@ -44,6 +46,7 @@ const ogCard = await renderCard("og", { heading: title });
     <meta property="og:image:type" content={ogCard.type} />
     <meta property="og:image:alt" content={description} />
     <meta name="twitter:card" content="summary_large_image" />
+    <ComparisonPreference />
     <ClientRouter />
   </head>
   <body>
@@ -51,7 +54,10 @@ const ogCard = await renderCard("og", { heading: title });
       {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
       <header>
         <h1>{title}</h1>
-        <p>{description}</p>
+        <div class="intro">
+          <p>{description}</p>
+          <ComparisonLink />
+        </div>
       </header>
       <slot />
       {Astro.slots.has("default") ? null : links && links.length > 0 ? (
@@ -69,6 +75,8 @@ const ogCard = await renderCard("og", { heading: title });
 
 <style>
   main { line-height: 1.55; }
+  .intro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 1.5rem; }
+  .intro p { max-width: 74ch; text-wrap: pretty; }
   p { max-width: 65ch; margin: 0; color: var(--text-muted); }
   ul { list-style: none; padding: 0; margin: 0; }
   li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--divider); }

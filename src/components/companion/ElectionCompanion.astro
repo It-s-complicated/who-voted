@@ -1,0 +1,54 @@
+---
+import type { ElectionData } from "../../data/election";
+import { count, share } from "../../data/comparison";
+import Pico from "./Pico.astro";
+import "./companion.css";
+
+interface Props { election: ElectionData }
+
+const { election } = Astro.props;
+const current = `${election.state.slug}/${election.year}`;
+const eligible = share(election.turnout.voters, election.eligibility.eligible);
+const residents = share(election.turnout.voters, election.population.residents);
+---
+
+<election-companion
+  data-comparison-feature
+  data-current={current}
+  data-title={`${election.state.name} ${election.year}`}
+  hidden
+>
+  <section class="shelf" aria-label="Wahlen vergleichen">
+    <div class="message">
+      <h2>{count.format(election.turnout.voters)} Menschen haben gewählt.</h2>
+      <div class="shares">
+        <p><strong>{eligible.text}</strong> der Wahlberechtigten
+          <span class="meter" aria-hidden="true"><span style={{ width: eligible.width }}></span></span>
+        </p>
+        <p><strong>{residents.text}</strong> aller Einwohner:innen
+          <span class="meter" aria-hidden="true"><span style={{ width: residents.width }}></span></span>
+        </p>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="action" data-add>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span data-save-label>Zum Vergleich</span>
+      </button>
+      <a class="action" href="#vergleich" data-continue hidden>Zweite Wahl wählen</a>
+    </div>
+    <a class="collection" data-open href="#vergleich">
+      <Pico />
+      <span class="ledge">
+        <span data-collection-label>Vergleich</span> <span data-count>0</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </span>
+    </a>
+  </section>
+  <p class="storage-warning" data-warning hidden>Änderungen bleiben nur bis zum Neuladen erhalten.</p>
+  <div class="flight" data-flight aria-hidden="true" inert hidden>
+    <span></span>
+    <div></div>
+  </div>
+  <p class="sr-only" role="status" data-announcement></p>
+</election-companion>

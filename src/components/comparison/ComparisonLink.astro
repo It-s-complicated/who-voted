@@ -1,0 +1,59 @@
+---
+import { getCollection } from "astro:content";
+
+const catalog = (await getCollection("elections")).map(({ id }) => id);
+---
+
+<a data-open data-comparison-feature hidden>
+  <span>Wahlen vergleichen<span data-saved-count={JSON.stringify(catalog)}></span></span>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+</a>
+
+<script>
+  import { readCollection, storageKey } from "../companion/collection";
+
+  function showCount() {
+    const count = document.querySelector<HTMLElement>("[data-saved-count]");
+    if (!count) return;
+    const catalog = new Set<string>(JSON.parse(count.dataset.savedCount!));
+    const { ids } = readCollection(catalog);
+    const link = count.closest("a")!;
+    link.hidden = !ids.length;
+    if (ids.length) {
+      count.textContent = ` (${ids.length})`;
+      link.href = `/${ids[0]}/#vergleich`;
+    }
+  }
+
+  document.addEventListener("astro:page-load", showCount);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) showCount();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === storageKey || event.key === null) showCount();
+  });
+</script>
+
+<style>
+  a:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    margin-block: -.6rem;
+    font-weight: 600;
+    font-size: .94rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+  }
+</style>

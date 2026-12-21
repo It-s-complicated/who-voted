@@ -1,0 +1,156 @@
+election-companion {
+  display: block;
+  container: companion / inline-size;
+  position: relative;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+
+  &[hidden] { display: none; }
+  & [hidden] { display: none !important; }
+  /* Reserve the panel while the module loads, without exposing inert controls. */
+  @media (scripting: enabled) {
+    &[hidden]:not(:defined) { display: block; visibility: hidden; }
+  }
+
+  & .shelf {
+    background: #f5f2ee;
+    border-bottom: 1px solid #c8bfb4;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(10rem, 23vw, 13rem);
+    grid-template-areas: "message dog" "actions dog";
+    gap: .9rem 2rem;
+    padding: .8rem clamp(.8rem, 2.5vw, 1.65rem);
+  }
+  & .message {
+    grid-area: message;
+    align-self: end;
+    display: grid;
+    gap: .4rem;
+    overflow-wrap: anywhere;
+  }
+  & h2 {
+    margin: 0;
+    font: 610 clamp(1.25rem, 3vw, 1.67rem)/1.12 var(--font-display);
+    letter-spacing: -.015em;
+    text-wrap: balance;
+  }
+  & p { margin: 0; max-width: 62ch; font-size: .94rem; color: #4d453b; }
+  & .shares {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(.85rem, 3vw, 2rem);
+    max-width: 34rem;
+  }
+  & .shares p { color: var(--ink); font-size: .88rem; }
+  & .shares strong { font-weight: 720; font-size: 1.12rem; white-space: nowrap; }
+  & .meter { display: block; height: .37rem; margin-top: .2rem; background: #dcd9d4; }
+  & .meter span { display: block; height: 100%; background: #5b84bb; }
+  & .shares p + p .meter span { background: #2a3861; }
+  & .actions {
+    grid-area: actions;
+    align-self: start;
+    display: flex;
+  }
+  & .action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--ink);
+    border-radius: .35rem;
+    padding: .6rem .9rem;
+    background: var(--ink);
+    color: var(--surface);
+    font: 630 .9rem/1.2 var(--font-body);
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+  }
+  & .action:hover { background: var(--primary); border-color: var(--primary); }
+  & button > svg, & .ledge svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    flex: none;
+  }
+  & .collection {
+    display: block;
+    grid-area: dog;
+    align-self: center;
+    font: 640 .92rem/1 var(--font-body);
+    text-decoration: none;
+  }
+  & .artwork { margin: 0 auto -2%; width: 95%; }
+  & .ledge {
+    display: flex;
+    gap: .45rem;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: .45rem 0;
+    border-top: 2px solid currentColor;
+  }
+  & [data-count] {
+    background: var(--primary);
+    color: white;
+    display: grid;
+    place-items: center;
+    min-width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 1rem;
+    padding: 0 .25rem;
+    font-size: .8rem;
+  }
+  & .storage-warning { margin: .55rem 0; font-size: .85rem; color: var(--text-muted); }
+  & .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  & .flight {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    width: 5.2rem;
+    padding: .28rem;
+    border: 1.5px solid var(--ink);
+    border-radius: .24rem;
+    color: var(--ink);
+    background: white;
+    transform-origin: right top;
+    pointer-events: none;
+    font-size: .62rem;
+    line-height: 1.15;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  & .flight svg { display: block; width: 100%; height: auto; margin: .15rem 0 0; }
+
+  @container companion (width <= 52rem) {
+    & .shares strong { display: block; }
+  }
+  @container companion (width <= 40rem) {
+    & .shelf {
+      gap: .7rem .45rem;
+      padding: .85rem .65rem;
+      grid-template-columns: minmax(0, 1fr) clamp(7.7rem, 37vw, 10rem);
+      grid-template-areas: "message message" "actions dog";
+    }
+    & .actions { align-self: center; }
+    & .action { font-size: .85rem; padding: .6rem; }
+    & .collection { font-size: .84rem; }
+    & .ledge { gap: .25rem; }
+    & .ledge svg { width: .9rem; }
+    & .shares { gap: .75rem; }
+    & .shares p { font-size: .81rem; }
+    & .shares strong { font-size: 1.06rem; }
+  }
+  @container companion (width < 18.5rem) {
+    & .shelf { grid-template-columns: minmax(0, 1fr); grid-template-areas: "message" "actions" "dog"; }
+    & .collection { width: min(100%, 10rem); justify-self: center; }
+    & .shares { grid-template-columns: minmax(0, 1fr); }
+  }
+}

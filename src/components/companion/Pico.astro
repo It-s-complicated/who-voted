@@ -1,0 +1,12 @@
+---
+import artwork from "./pico.svg?raw";
+---
+
+<span class="artwork" data-pico data-comparison-feature aria-hidden="true" set:html={artwork} />
+
+<style>
+  .artwork { display: block; aspect-ratio: 280/164; pointer-events: none; }
+  .artwork :global(svg) { display: block; width: 100%; overflow: visible; }
+  .artwork :global([data-slip]) { display: none; }
+  @media (scripting: none) { .artwork { display: none; } }
+</style>

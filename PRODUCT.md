@@ -56,3 +56,20 @@ Politically neutral: explain the data without endorsing parties or telling peopl
 - Present election data with political neutrality.
 - Make every figure traceable to its official source.
 - Keep denominators, dates, and estimates explicit so comparisons remain honest.
+
+## Election comparison
+
+Comparison is a view of the election chart. Keep the current election
+first and show the other selected elections on the same scale. Start
+with the whole population and let readers switch to eligible voters.
+Count people across all electoral systems. Keep the full Sankey one
+action away. Show voting ages, preliminary results and differing
+population bases, with raw counts and official sources available on demand.
+
+Pico appears on individual election pages and catches the diagram once
+when the reader saves an election. One switch in the election footer
+controls the entire comparison feature. Turning it off preserves the
+selection. The home page and state listings can link to saved elections
+without showing Pico. A shared link opens a separate selection on the
+first election page. Only an explicit request adds those elections to
+the reader's saved choices.

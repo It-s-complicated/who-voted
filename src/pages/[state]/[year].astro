@@ -4,6 +4,9 @@ import { Font } from "astro:assets";
 import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import ElectionChart from "../../components/ElectionChart.astro";
+import ComparisonPreference from "../../components/comparison/ComparisonPreference.astro";
+import CompanionFooter from "../../components/companion/CompanionFooter.astro";
+import ElectionCompanion from "../../components/companion/ElectionCompanion.astro";
 import type { DiagramNode, DiagramLink } from "../../data/chart";
 import { renderCard } from "astro-cards/runtime";
 import { getCollection } from "astro:content";
@@ -390,6 +393,7 @@ const tableRows = [
       content={`Sankey-Diagramm der Wahlbeteiligung und Zweitstimmenverteilung in ${state.name} ${Astro.params.year}`}
     />
     <meta name="twitter:card" content="summary_large_image" />
+    <ComparisonPreference />
     <ClientRouter />
   </head>
   <body>
@@ -427,12 +431,14 @@ const tableRows = [
         </label>
       </header>
 
+      <ElectionCompanion election={data} />
+
       <section class="status" aria-label="Datenstatus">
         <strong>{resultStatusLabels[data.resultStatus]}</strong>
         <span>Bevölkerungsstand: {populationDate}</span>
       </section>
 
-      <figure>
+      <figure id="vergleich">
         <ElectionChart
           data={data}
           stateName={state.name}
@@ -550,6 +556,7 @@ const tableRows = [
               : `${noValidLabel}: ${format.format(data.secondVotes.invalid ?? 0)} ungültig und ${format.format(data.secondVotes.noSecondVote ?? 0)} nicht abgegeben.`
           }
         </p>
+        <CompanionFooter />
       </footer>
     </main>
     <script>

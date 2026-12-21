@@ -25,6 +25,13 @@ Election URLs use `/:state/:year/`, with lowercase state slugs. Berlin is availa
 at `/berlin/2023/`. `/` lists the states, and `/:state/` lists available election
 years. The old `/2023/` route is removed.
 
+Choose **Zum Vergleich** on an election page and select a second election
+inside the diagram. **Einzelansicht** restores the full Sankey. Try
+`/berlin/2023/?w=berlin/2023,niedersachsen/2022#vergleich` or use **Link
+kopieren** to share a selection. The **Wahlvergleich mit Pico** switch
+in the election footer turns the whole feature on or off. See the
+[interaction and test notes](design/MASCOT.md).
+
 Berlin 2023 is the current gold standard for data completeness and presentation,
 including the Sankey chart itself and its info annotations. Use the rendered
 `/berlin/2023/` page as the reference; see [the benchmark in PRODUCT.md](PRODUCT.md#current-gold-standard-berlin-2023).

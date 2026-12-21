@@ -1,0 +1,28 @@
+---
+import { getCollection } from "astro:content";
+
+// Compatibility for links shared before comparison moved into the election chart.
+const catalog = (await getCollection("elections")).map(({ id }) => id);
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex" />
+    <title>Wahlvergleich · Wer hat gewählt?</title>
+  </head>
+  <body data-catalog={JSON.stringify(catalog)}>
+    <a href="/">Zur Wahlübersicht</a>
+    <script>
+      import { comparisonPath, readComparison } from "../data/comparison";
+      import { readCollection } from "../components/companion/collection";
+
+      const allowed = new Set<string>(JSON.parse(document.body.dataset.catalog!));
+      const { ids, shared, basis } = readComparison(new URL(location.href), allowed);
+      const current = shared ? ids[0] : readCollection(allowed).ids[0];
+      location.replace(current ? comparisonPath(current, shared ? ids : null, basis) : "/");
+    </script>
+  </body>
+</html>

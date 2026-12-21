@@ -1,0 +1,21 @@
+<div class="comparison-preference" data-comparison-preference hidden>
+  <label><input id="wahlvergleich" type="checkbox" autocomplete="off" /> Wahlvergleich mit Pico</label>
+  <span role="status"></span>
+</div>
+
+<style>
+  .comparison-preference:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1rem;
+    margin-top: 1.5rem;
+    padding-top: .55rem;
+    border-top: 1px solid var(--divider);
+    color: var(--text-muted);
+    font-size: .88rem;
+  }
+  label { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .55rem; cursor: pointer; }
+  input { margin: 0; width: 1.05rem; height: 1.05rem; accent-color: var(--primary); }
+  span { flex-basis: 100%; }
+</style>

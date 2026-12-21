@@ -1,0 +1,314 @@
+#vergleich {
+  container: comparison / inline-size;
+  scroll-margin-top: 1rem;
+}
+
+.comparison-disabled { padding: .8rem 1rem; margin: 0; color: var(--text-muted); }
+
+election-comparison {
+  display: block;
+  padding: .9rem clamp(.8rem, 3cqi, 2rem) .75rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+
+  &[hidden] { display: none; }
+  & [hidden] { display: none !important; }
+  & p, & h2, & h3, & dd { margin: 0; }
+  & button, & select, & summary { font: inherit; color: inherit; cursor: pointer; }
+  & button { background: transparent; padding: 0; border: 0; }
+  & button:hover, & summary:hover, & .choose:has(:enabled):hover { color: var(--primary); }
+  & :is(button, .choose) svg {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  & .shared {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.2rem;
+    color: var(--text-muted);
+    font-size: .875rem;
+    padding: .3rem 0;
+    margin-bottom: .85rem;
+    border-bottom: 1px solid var(--divider);
+  }
+  & .shared p { margin-right: auto; }
+  & .shared button, & .suggestion, & [data-unsave] {
+    font-weight: 630;
+    text-decoration: underline;
+    text-decoration-color: var(--primary);
+    text-underline-offset: .22em;
+    text-align: left;
+    min-height: 2.75rem;
+  }
+  & [data-unsave] { font-size: .85rem; color: var(--text-muted); font-weight: 450; }
+  & [data-close] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 2.75rem;
+    font-weight: 575;
+    font-size: .9rem;
+  }
+  & .preview {
+    margin: .55rem 0 1rem;
+    color: var(--text-muted);
+    font-size: .9rem;
+    font-weight: 580;
+  }
+  & .notice { margin-top: .65rem; }
+  & .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin: .25rem 0 .45rem;
+  }
+  & .basis {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    padding: .2rem;
+    border: 1px solid var(--divider);
+    border-radius: .5rem;
+    margin: 0;
+    gap: .2rem;
+  }
+  & .basis label {
+    display: grid;
+    place-items: center;
+    position: relative;
+    text-align: center;
+    padding: .55rem 1rem;
+    font-size: .95rem;
+    font-weight: 570;
+    line-height: 1.2;
+    color: var(--text-muted);
+    border-radius: .32rem;
+    cursor: pointer;
+    min-height: 2.75rem;
+  }
+  & .basis label:has(:checked) {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  & .basis label:not(:has(:checked)):hover { background: var(--caption-surface); }
+  & .sr-only, & .basis input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    overflow: hidden;
+    margin: 0;
+  }
+
+  /* Keep the native menu and keyboard navigation behind the visible label. */
+  & .choose {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    gap: .35rem;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 2.75rem;
+    vertical-align: middle;
+  }
+  & .choose select {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    opacity: 0;
+    font: 1rem/1.3 var(--font-body);
+  }
+  & .choose:has(:focus-visible), & .basis label:has(:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+  & .choose:has(:disabled) svg { display: none; }
+  & select:disabled { cursor: default; }
+  & .add, & .more, & .suggestion { font-size: .94rem; font-weight: 600; }
+
+  & .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1.45rem;
+    color: var(--text-muted);
+    font-weight: 520;
+    font-size: .86rem;
+    margin-block: 1rem .5rem;
+  }
+  & .legend > span { display: inline-flex; align-items: center; gap: .4rem; }
+  /* Keep the same line breaks when switching denominators on a phone. */
+  & .legend [aria-hidden=true] { visibility: hidden; }
+  & .legend i, & .values i {
+    width: .87rem;
+    height: .87rem;
+    flex: none;
+    border-radius: .1rem;
+    box-shadow: inset 0 0 0 1px #2539581c;
+  }
+  & .voters { background: #345b94; color: white; }
+  & .abstained { background: #ccdcf0; color: #182d4e; }
+  & .excluded {
+    background: #ebe8e3 repeating-linear-gradient(130deg, transparent 0 4px, #76674c1d 4px 5px);
+    color: #3f3b35;
+  }
+  & .values { display: none; }
+  & .row + .row { margin-top: 1rem; }
+  & .row-heading { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
+  & h2 { min-width: 0; margin-right: auto; font-size: 1.17rem; font-weight: 660; letter-spacing: -.01em; line-height: 1.22; }
+  & [data-name] { text-wrap: balance; }
+  & .row-heading .choose:has(:focus-visible) { outline-offset: -1px; }
+  & .row-heading .choose svg { width: 1rem; color: var(--text-muted); }
+  & .meta, & .remove { color: var(--text-muted); }
+  & .meta { font-size: .85rem; text-align: right; line-height: 1.25; flex: none; }
+  & .remove { display: grid; place-items: center; flex: 0 0 2.75rem; height: 2.75rem; }
+  & .flow { position: relative; }
+  & .group {
+    margin: .1rem 0 .3rem .9%;
+    font-size: .83rem;
+    line-height: 1.25;
+    color: var(--text-muted);
+  }
+  & .flow > svg { display: block; width: 100%; height: 5.7rem; }
+  & .bar { position: absolute; bottom: 0; width: 100%; height: calc(5.7rem * .38); }
+  & .bar span {
+    display: grid;
+    position: absolute;
+    height: 100%;
+    place-items: center;
+    font-size: 1rem;
+    font-weight: 590;
+    line-height: 1;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  & .bar .voters { font-size: 1.12rem; font-weight: 720; }
+
+  & .caption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: .35rem .7rem;
+    margin-top: .5rem;
+    line-height: 1.35;
+    color: var(--text-muted);
+    font-size: .88rem;
+  }
+  & .caption a { padding-block: .27rem; margin-block: -.27rem; }
+  & .insight { border-top: 1px solid var(--divider); margin-top: 1.3rem; padding: 1rem 0; }
+  & .insight p { max-width: 74ch; line-height: 1.5; text-wrap: pretty; }
+  & .insight p + p:not(:empty) { color: var(--text-muted); font-size: .94rem; margin-top: .3rem; }
+  & .more {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    border-top: 1px solid var(--divider);
+    padding-top: .4rem;
+  }
+  & details { grid-area: 1 / 1 / 2 / -1; }
+  & summary { width: fit-content; min-height: 2.75rem; line-height: 1.4; padding-block: .65rem; }
+  & [data-copy] { grid-area: 1 / 2; display: inline-flex; align-self: start; align-items: center; gap: .35rem; min-height: 2.75rem; }
+  & details p, & .evidence dl { font-size: .9rem; font-weight: 400; color: var(--text-muted); }
+  & .evidence { border-top: 1px solid var(--divider); margin-top: 1rem; padding-top: 1rem; }
+  & .evidence p { margin-top: .5rem; }
+  & .evidence small { display: block; font-size: .85rem; }
+  & .evidence dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; color: var(--ink); }
+  & dd { font-weight: 620; text-align: right; }
+  & [data-feedback], & .copy-fallback { font-size: .87rem; color: var(--text-muted); }
+  & [data-feedback]:not(:empty) { margin-top: .7rem; }
+  & [data-url] { display: block; width: 100%; padding: .5rem; margin-top: .5rem; font: 1rem var(--font-body); }
+}
+
+@container comparison (width >= 58rem) {
+  election-comparison {
+    & .legend { display: none; }
+    & .bar span::before {
+      content: attr(data-label);
+      position: absolute;
+      bottom: calc(100% + .55rem);
+      color: var(--ink);
+      font-size: .85rem;
+      font-weight: 540;
+    }
+  }
+}
+
+@container comparison (width < 49rem) {
+  election-comparison {
+    & .basis { flex-basis: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .controls { gap: .2rem .8rem; }
+    & .legend { margin-top: .45rem; }
+  }
+}
+
+@container comparison (width <= 38rem) {
+  election-comparison {
+    & .controls { margin: 0 0 .45rem; gap: .1rem .7rem; }
+    & .basis label { padding: .4rem .24rem; font-size: .83rem; }
+    & .add, & [data-close] { font-size: .86rem; }
+    & .suggestion { flex-basis: 100%; }
+    & .group { font-size: .78rem; }
+    & .shared { gap: 0 .95rem; font-size: .82rem; padding: .8rem 0 .15rem; }
+    & .shared p { flex-basis: 100%; }
+    & .legend { column-gap: .95rem; font-size: .8rem; align-content: start; margin-bottom: .4rem; }
+    & .row + .row { margin-top: .75rem; }
+    & h2 { font-size: 1.02rem; }
+    & .meta { font-size: .77rem; max-width: 6rem; }
+    & .bar span { font-size: clamp(.7rem, 3.38cqi, .95rem); }
+    & .bar .voters { font-size: .95rem; }
+    & .caption { font-size: .8rem; }
+    & .insight p { font-size: .95rem; }
+    & .insight p + p:not(:empty) { font-size: .87rem; }
+    & .more { font-size: .86rem; }
+  }
+}
+
+@container comparison (width < 21rem) {
+  election-comparison {
+    & .more { font-size: .8rem; }
+    & .meta { max-width: 4.7rem; }
+    & .bar span { font-size: .7rem; }
+    & .bar .voters { font-size: .84rem; }
+  }
+}
+
+@container comparison (width < 27rem) {
+  /* Keep the next flow aligned when a count wraps after changing the basis. */
+  election-comparison .caption { min-height: 2lh; }
+}
+
+@container comparison (width < 19rem) {
+  election-comparison {
+    & .more { display: block; }
+    & .caption { grid-template-columns: minmax(0, 1fr); }
+    & .bar { display: none; }
+    & .flow > svg { height: 3.25rem; }
+    & .legend { display: none; }
+    & .values {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: .35rem;
+      margin-top: .55rem;
+      font-size: .82rem;
+    }
+    & .values i { align-self: start; margin-top: .15rem; }
+    & .basis { grid-template-columns: minmax(0, 1fr); }
+    & .row-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem; }
+    & .meta { grid-row: 2; max-width: none; text-align: left; margin-bottom: .35rem; }
+    & .remove { width: 2.75rem; }
+  }
+}
