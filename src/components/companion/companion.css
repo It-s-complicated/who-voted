@@ -193,6 +193,8 @@ election-companion {
   }
   @media (max-width: 23rem) {
     &[data-current] .shelf { grid-template-areas: "message message" "actions dog"; }
+    &[data-current] .message h2 { max-width: 11em; }
+    & [data-recent] { min-height: 2lh; }
     & .actions { align-self: center; }
   }
   @media (prefers-reduced-motion: reduce) {
