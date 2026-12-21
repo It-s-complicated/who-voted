@@ -1,0 +1,105 @@
+---
+import { getCollection } from "astro:content";
+import type { ElectionData } from "../../data/election";
+import artwork from "./dog.svg?raw";
+import "./companion.css";
+import { readingGuide } from "../../data/comparison";
+
+interface Props {
+  election?: ElectionData;
+}
+
+const { election } = Astro.props;
+const current = election && `${election.state.slug}/${election.year}`;
+const entries = await getCollection("elections");
+const catalog = entries.map(({ id, data }) => ({
+  id, title: `${data.state.name} ${data.year}`,
+}));
+const steps = election ? readingGuide(election) : [];
+---
+
+<election-companion data-current={current} data-catalog={JSON.stringify(catalog)} hidden>
+  <section class="shelf" aria-label="Wahlen sammeln">
+    <div class="message">
+      {election ? (
+        <>
+          <div class="guide">
+            {steps.map(({ question, answer }, index) => (
+              <div data-step aria-hidden={index !== 0}>
+                <span class="sr-only">Schritt {index + 1} von {steps.length}</span>
+                <h2>{question}</h2>
+                <p>{answer}</p>
+              </div>
+            ))}
+          </div>
+          <div class="pages" role="group" aria-label="Lottes Lesehilfe">
+            <button type="button" aria-label="Voriger Schritt" data-prev>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+            </button>
+            <span data-page aria-hidden="true">1 / {steps.length}</span>
+            <button type="button" aria-label="Nächster Schritt" data-next>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2>Lotte liest mit.</h2>
+          <p>Wähle eine Wahl aus. Lotte erklärt dir die Grafik in drei Schritten.</p>
+        </>
+      )}
+    </div>
+    <div class="actions">
+      {election && (
+        <>
+          <button type="button" data-add>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4h12v17l-6-4-6 4Z" />
+              <path d="m4 12 5 5L20 6" />
+            </svg>
+            <span>Wahl sammeln</span>
+          </button>
+          <button type="button" class="replay" data-replay hidden aria-label="Fang wiederholen" title="Fang wiederholen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>
+          </button>
+        </>
+      )}
+    </div>
+    <button type="button" class="collection" data-open aria-haspopup="dialog" aria-controls="collection-dialog">
+      <span class="artwork" aria-hidden="true" set:html={artwork}/>
+      <span class="ledge">
+        Sammlung <span data-count>0</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </span>
+    </button>
+  </section>
+  <div class="flight" data-flight aria-hidden="true" inert hidden>
+    <span></span>
+    <div></div>
+  </div>
+  <p class="sr-only" role="status" data-announcement></p>
+  <dialog id="collection-dialog" aria-labelledby="collection-title">
+    <div class="dialog-heading">
+      <h2 id="collection-title" tabindex="-1">Deine Wahlsammlung</h2>
+      <button type="button" data-close aria-label="Sammlung schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14m0-14L5 19"/></svg>
+      </button>
+    </div>
+    <p data-empty>Noch keine Wahl gesammelt. Wähle eine Wahl aus und drücke „Wahl sammeln“.</p>
+    <ul data-list></ul>
+    <template>
+      <li>
+        <a></a>
+        <button type="button" data-remove>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14m-8 4v6m4-6v6"/></svg>
+        </button>
+      </li>
+    </template>
+    <p class="storage" data-storage></p>
+    <p class="sr-only" role="status" data-announcement></p>
+  </dialog>
+</election-companion>
+
+<script>
+  import "./companion";
+</script>

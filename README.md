@@ -79,3 +79,10 @@ and converts them. `pnpm test` also checks demographic parser failures, invalid
 metadata, vote conservation, generated pages and Sankey geometry.
 To add another diagram year, follow [Adding an election](ADDING_AN_ELECTION.md)
 for the required data, official evidence, pipeline changes, and validation.
+
+## Election companion
+
+The Lotte prototype puts a local election collection on the home, state and
+election pages. On an election page, choose **Wahl sammeln**, then open
+**Sammlung** to revisit or remove saved elections. The replay button repeats the
+catch without changing the list. [Design and verification](design/MASCOT.md).
