@@ -3,7 +3,7 @@ import { DogMotion } from "./motion";
 
 interface Entry { id: string; title: string; }
 
-const temporaryNote = "Speichern ist nicht möglich. Die Sammlung bleibt nur bis zum Neuladen oder Verlassen der Seite erhalten.";
+const temporaryNote = "Speichern ist nicht möglich. Beim Neuladen gehen Änderungen verloren. Frühere Einträge können wieder erscheinen.";
 
 class ElectionCompanion extends HTMLElement {
   private entries = new Map<string, Entry>();
@@ -43,7 +43,12 @@ class ElectionCompanion extends HTMLElement {
     const saved = ids.map((id) => this.entries.get(id)!);
     const active = this.current && ids.includes(this.current.id);
     this.querySelector("[data-count]")!.textContent = String(saved.length);
+    const unit = saved.length === 1 ? "Wahl" : "Wahlen";
+    this.querySelector("[data-open]")!.setAttribute("aria-label", `Sammlung ${saved.length} ${unit} – öffnen`);
     this.motion?.showCount(saved.length);
+    const warning = this.querySelector<HTMLElement>("[data-warning]")!;
+    warning.hidden = !temporary;
+    warning.textContent = temporary ? temporaryNote : "";
     this.querySelector<HTMLElement>("[data-empty]")!.hidden = saved.length > 0;
     this.querySelector("[data-storage]")!.textContent = temporary
       ? temporaryNote : "Nur in diesem Browser gespeichert. Ohne Anmeldung.";
@@ -92,15 +97,20 @@ class ElectionCompanion extends HTMLElement {
   private onClick = async (event: MouseEvent) => {
     const target = event.target as Element;
     const button = target.closest("button");
-    if (target.closest("dialog a") || button?.hasAttribute("data-close")) {
+    const link = target.closest("dialog a");
+    if (link && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0)) return;
+    if (link?.hasAttribute("aria-current")) event.preventDefault();
+    if (link || button?.hasAttribute("data-close")) {
       this.dialog.close();
       return;
     }
     if (!button) return;
+    // The label changes in place. Only act on the first click of a double-click.
+    if (button.hasAttribute("data-add") && event.detail > 1) return;
     const current = this.current;
     const add = button.hasAttribute("data-add");
     if (button.hasAttribute("data-open") || (add && button.dataset.saved === "true")) {
-      this.motion?.stop();
+      this.motion?.pauseForDialog();
       this.dialog.showModal();
       return;
     }
